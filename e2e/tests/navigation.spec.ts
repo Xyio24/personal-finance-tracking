@@ -54,8 +54,15 @@ test('switching the month keeps the place; switching tabs starts at the top', as
   await openApp(page)
   await openTransactions(page)
   await scrollTo(page, 60)
+  // Last month's name, e.g. "November 2026", from the browser's own clock and time zone.
+  const lastMonth = await page.evaluate(() => {
+    const date = new Date()
+    date.setDate(1)
+    date.setMonth(date.getMonth() - 1)
+    return date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  })
   await page.getByRole('button', { name: 'Bulan sebelumnya' }).click()
-  await expect(page.getByText(/Oktober 2026/).first()).toBeVisible()
+  await expect(page.getByText(lastMonth).first()).toBeVisible()
   expect(await scrollY(page)).toBe(60)
 
   await scrollTo(page, 300)
