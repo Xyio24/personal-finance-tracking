@@ -1,0 +1,10 @@
+ALTER TYPE "public"."transaction_type" ADD VALUE 'adjustment_in';--> statement-breakpoint
+ALTER TYPE "public"."transaction_type" ADD VALUE 'adjustment_out';--> statement-breakpoint
+ALTER TABLE "transactions" DROP CONSTRAINT "transactions_shape";--> statement-breakpoint
+ALTER TABLE "categories" ADD COLUMN "system_key" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "categories_system_key_idx" ON "categories" USING btree ("user_id","type","system_key");--> statement-breakpoint
+ALTER TABLE "transactions" ADD CONSTRAINT "transactions_shape" CHECK (("transactions"."type"::text = 'transfer' and "transactions"."to_account_id" is not null and "transactions"."category_id" is null and "transactions"."goal_id" is null and "transactions"."debt_id" is null and "transactions"."to_account_id" <> "transactions"."account_id")
+        or ("transactions"."type"::text in ('income', 'expense') and "transactions"."category_id" is not null and "transactions"."to_account_id" is null and "transactions"."goal_id" is null and "transactions"."debt_id" is null)
+        or ("transactions"."type"::text in ('saving_deposit', 'saving_withdrawal') and "transactions"."goal_id" is not null and "transactions"."to_account_id" is null and "transactions"."category_id" is null and "transactions"."debt_id" is null)
+        or ("transactions"."type"::text in ('debt_borrow', 'debt_lend', 'debt_repay', 'debt_collect') and "transactions"."debt_id" is not null and "transactions"."to_account_id" is null and "transactions"."category_id" is null and "transactions"."goal_id" is null)
+        or ("transactions"."type"::text in ('adjustment_in', 'adjustment_out') and "transactions"."to_account_id" is null and "transactions"."category_id" is null and "transactions"."goal_id" is null and "transactions"."debt_id" is null));

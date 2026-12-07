@@ -1,6 +1,7 @@
 import { ACCOUNT_TYPES, type Account, type AccountType, formatRupiah } from '@finance/shared'
 import { Archive, ArchiveRestore, ChevronRight, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { AdjustBalanceSheet } from '../components/AdjustBalanceSheet'
 import { AmountInput } from '../components/AmountInput'
 import { AccountBadge } from '../components/Badges'
 import { ConfirmSheet } from '../components/ConfirmSheet'
@@ -16,6 +17,7 @@ import {
   narrowPageClass,
   primaryButtonClass,
   secondaryButtonClass,
+  smallButtonClass,
 } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import {
@@ -149,6 +151,7 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
   const [type, setType] = useState<AccountType>(account?.type ?? 'bank')
   const [initialBalance, setInitialBalance] = useState(account?.initialBalance ?? 0)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [adjusting, setAdjusting] = useState(false)
 
   const create = useCreateAccount()
   const update = useUpdateAccount()
@@ -166,117 +169,149 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <div>
-        <label htmlFor="account-name" className={labelClass}>
-          Nama
-        </label>
-        <input
-          id="account-name"
-          className={inputClass}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={50}
-          placeholder="mis. BCA, GoPay, Dompet"
-          autoComplete="off"
-        />
-      </div>
-
-      <div>
-        <span className={labelClass}>Jenis</span>
-        <SegmentedControl
-          label="Jenis dompet"
-          value={type}
-          options={typeOptions}
-          onChange={setType}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="account-initial" className={labelClass}>
-          Saldo awal
-        </label>
-        <div className="rounded-xl border border-slate-200 px-4 dark:border-slate-700">
-          <AmountInput
-            id="account-initial"
-            size="md"
-            value={initialBalance}
-            onChange={setInitialBalance}
+    <>
+      <form onSubmit={submit} className="space-y-5">
+        <div>
+          <label htmlFor="account-name" className={labelClass}>
+            Nama
+          </label>
+          <input
+            id="account-name"
+            className={inputClass}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={50}
+            placeholder="mis. BCA, GoPay, Dompet"
+            autoComplete="off"
           />
         </div>
-        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-          Saldo saat mulai mencatat. Setelah itu saldo dihitung otomatis dari transaksi.
-        </p>
-      </div>
 
-      {account && (
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() =>
-              update.mutate(
-                { id: account.id, archived: !account.archived },
-                {
-                  onSuccess: () => {
-                    undoable(
-                      `"${account.name}" ${account.archived ? 'aktif lagi' : 'diarsipkan'}`,
-                      () => setArchived('accounts', account.id, account.archived),
-                    )
-                    onDone()
-                  },
-                },
-              )
-            }
-            className={secondaryButtonClass}
-          >
-            {account.archived ? (
-              <ArchiveRestore className="size-4" aria-hidden />
-            ) : (
-              <Archive className="size-4" aria-hidden />
-            )}
-            {account.archived ? 'Aktifkan' : 'Arsipkan'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className={dangerButtonClass}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Hapus
-          </button>
+        <div>
+          <span className={labelClass}>Jenis</span>
+          <SegmentedControl
+            label="Jenis dompet"
+            value={type}
+            options={typeOptions}
+            onChange={setType}
+          />
         </div>
-      )}
+
+        <div>
+          <label htmlFor="account-initial" className={labelClass}>
+            Saldo awal
+          </label>
+          <div className="rounded-xl border border-slate-200 px-4 dark:border-slate-700">
+            <AmountInput
+              id="account-initial"
+              size="md"
+              value={initialBalance}
+              onChange={setInitialBalance}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            Saldo saat mulai mencatat. Setelah itu saldo dihitung otomatis dari transaksi.
+            {account &&
+              !account.archived &&
+              ' Kalau sekarang beda dengan aslinya, pakai Sesuaikan.'}
+          </p>
+        </div>
+
+        {account && !account.archived && (
+          <div className="flex items-center gap-3 rounded-2xl bg-slate-900/[0.04] px-4 py-3 dark:bg-white/[0.06]">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Saldo sekarang</p>
+              <p
+                className={`truncate font-semibold tabular-nums ${account.balance < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}
+              >
+                {formatRupiah(account.balance)}
+              </p>
+            </div>
+            <button type="button" onClick={() => setAdjusting(true)} className={smallButtonClass}>
+              Sesuaikan
+            </button>
+          </div>
+        )}
+
+        {account && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() =>
+                update.mutate(
+                  { id: account.id, archived: !account.archived },
+                  {
+                    onSuccess: () => {
+                      undoable(
+                        `"${account.name}" ${account.archived ? 'aktif lagi' : 'diarsipkan'}`,
+                        () => setArchived('accounts', account.id, account.archived),
+                      )
+                      onDone()
+                    },
+                  },
+                )
+              }
+              className={secondaryButtonClass}
+            >
+              {account.archived ? (
+                <ArchiveRestore className="size-4" aria-hidden />
+              ) : (
+                <Archive className="size-4" aria-hidden />
+              )}
+              {account.archived ? 'Aktifkan' : 'Arsipkan'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className={dangerButtonClass}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Hapus
+            </button>
+          </div>
+        )}
+
+        {account && (
+          <ConfirmSheet
+            open={confirmDelete}
+            title="Hapus dompet?"
+            message={`Dompet "${account.name}" akan dihapus permanen. Dompet yang sudah punya transaksi tidak bisa dihapus, hanya diarsipkan.`}
+            confirmLabel="Hapus"
+            pending={remove.isPending}
+            error={remove.error ? errorMessage(remove.error) : null}
+            onConfirm={() =>
+              remove.mutate(account.id, {
+                onSuccess: () => {
+                  toast(`Dompet "${account.name}" dihapus`)
+                  onDone()
+                },
+              })
+            }
+            onClose={() => {
+              setConfirmDelete(false)
+              remove.reset()
+            }}
+          />
+        )}
+
+        <SheetFooter error={saveError ? errorMessage(saveError) : null}>
+          <button type="submit" disabled={!valid || saving} className={primaryButtonClass}>
+            {saving && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+            Simpan
+          </button>
+        </SheetFooter>
+      </form>
 
       {account && (
-        <ConfirmSheet
-          open={confirmDelete}
-          title="Hapus dompet?"
-          message={`Dompet "${account.name}" akan dihapus permanen. Dompet yang sudah punya transaksi tidak bisa dihapus, hanya diarsipkan.`}
-          confirmLabel="Hapus"
-          pending={remove.isPending}
-          error={remove.error ? errorMessage(remove.error) : null}
-          onConfirm={() =>
-            remove.mutate(account.id, {
-              onSuccess: () => {
-                toast(`Dompet "${account.name}" dihapus`)
-                onDone()
-              },
-            })
-          }
-          onClose={() => {
-            setConfirmDelete(false)
-            remove.reset()
-          }}
+        // Outside the form: the sheet holds a form of its own. Saving closes the wallet sheet
+        // too, since the balance shown there would be out of date.
+        <AdjustBalanceSheet
+          account={account}
+          open={adjusting}
+          onClose={() => setAdjusting(false)}
+          onDone={onDone}
         />
       )}
-
-      <SheetFooter error={saveError ? errorMessage(saveError) : null}>
-        <button type="submit" disabled={!valid || saving} className={primaryButtonClass}>
-          {saving && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-          Simpan
-        </button>
-      </SheetFooter>
-    </form>
+    </>
   )
 }

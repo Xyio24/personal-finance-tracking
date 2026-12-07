@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -80,9 +81,17 @@ export const categories = pgTable(
     color: text('color').notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
+    /**
+     * Set on categories the app creates for itself ("unrecorded": "Tak tercatat"), so they are
+     * found again even after being renamed. At most one per user, type and key.
+     */
+    systemKey: text('system_key'),
     ...timestamps,
   },
-  (table) => [index('categories_user_id_idx').on(table.userId)],
+  (table) => [
+    index('categories_user_id_idx').on(table.userId),
+    uniqueIndex('categories_system_key_idx').on(table.userId, table.type, table.systemKey),
+  ],
 )
 
 /** Savings goals ("pos tabungan"). The amount saved is computed, never stored. */
@@ -154,8 +163,8 @@ export const transactions = pgTable(
     type: transactionType('type').notNull(),
     amount: rupiah('amount').notNull(),
     /**
-     * Income and savings withdrawals land here; expenses, transfers and savings deposits leave
-     * from here.
+     * Money arrives here for the WALLET_INFLOW_TYPES (income, a "culik", ...) and leaves from
+     * here for every other type.
      */
     accountId: uuid('account_id')
       .notNull()
@@ -189,7 +198,8 @@ export const transactions = pgTable(
       sql`(${table.type}::text = 'transfer' and ${table.toAccountId} is not null and ${table.categoryId} is null and ${table.goalId} is null and ${table.debtId} is null and ${table.toAccountId} <> ${table.accountId})
         or (${table.type}::text in ('income', 'expense') and ${table.categoryId} is not null and ${table.toAccountId} is null and ${table.goalId} is null and ${table.debtId} is null)
         or (${table.type}::text in ('saving_deposit', 'saving_withdrawal') and ${table.goalId} is not null and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.debtId} is null)
-        or (${table.type}::text in ('debt_borrow', 'debt_lend', 'debt_repay', 'debt_collect') and ${table.debtId} is not null and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null)`,
+        or (${table.type}::text in ('debt_borrow', 'debt_lend', 'debt_repay', 'debt_collect') and ${table.debtId} is not null and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null)
+        or (${table.type}::text in ('adjustment_in', 'adjustment_out') and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null and ${table.debtId} is null)`,
     ),
   ],
 )

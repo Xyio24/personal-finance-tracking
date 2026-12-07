@@ -23,6 +23,8 @@ export const EXPORT_TYPE_LABELS: Record<TransactionType, string> = {
   debt_lend: 'Pinjamkan',
   debt_repay: 'Bayar hutang',
   debt_collect: 'Terima piutang',
+  adjustment_in: 'Koreksi saldo (tambah)',
+  adjustment_out: 'Koreksi saldo (kurang)',
 }
 
 const HEADER = [

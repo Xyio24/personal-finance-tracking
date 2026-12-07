@@ -42,6 +42,7 @@ export const CATEGORY_ICONS = [
   'piggy-bank',
   'banknote',
   'coins',
+  'circle-help',
   'circle-ellipsis',
 ] as const
 export type CategoryIcon = (typeof CATEGORY_ICONS)[number]
@@ -60,6 +61,18 @@ export const CATEGORY_COLORS = [
   'slate',
 ] as const
 export type CategoryColor = (typeof CATEGORY_COLORS)[number]
+
+/**
+ * Where "Sesuaikan saldo" > "Lupa dicatat" records money that moved without being written down:
+ * one income and one expense category per user, created on first use. The user may rename or
+ * restyle it like any other category; the server finds it by its key, not its name.
+ */
+export const UNRECORDED_CATEGORY = {
+  key: 'unrecorded',
+  name: 'Tak tercatat',
+  icon: 'circle-help',
+  color: 'slate',
+} as const satisfies { key: string; name: string; icon: CategoryIcon; color: CategoryColor }
 
 const categoryFields = {
   name: z.string().trim().min(1).max(40),

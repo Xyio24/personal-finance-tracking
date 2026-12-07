@@ -1,7 +1,9 @@
 import {
   type Account,
+  type AdjustmentType,
   type Category,
   formatRupiah,
+  isAdjustmentType,
   isDebtType,
   isSavingsType,
   type Transaction,
@@ -38,6 +40,8 @@ import { transactionTypes } from '../lib/visuals'
 /** The kinds this form records. Savings deposits/withdrawals have their own screens. */
 const FORM_TYPES = ['expense', 'income', 'transfer'] as const
 type FormType = (typeof FORM_TYPES)[number]
+/** Corrections from "Sesuaikan saldo" are made there, but edited here like any entry. */
+type DraftType = FormType | AdjustmentType
 
 /** Create (/transaksi/baru?type=expense) or edit (/transaksi/:id) a transaction. */
 export function TransactionFormPage() {
@@ -98,7 +102,7 @@ function Screen({ title, children }: { title: string; children: React.ReactNode 
 }
 
 type Draft = {
-  type: FormType
+  type: DraftType
   amount: number
   accountId: string
   toAccountId: string
@@ -114,7 +118,7 @@ function initialDraft(
 ): Draft {
   if (existing) {
     return {
-      type: existing.type as FormType, // savings entries never reach this form
+      type: existing.type as DraftType, // savings and debt entries never reach this form
       amount: existing.amount,
       accountId: existing.accountId,
       toAccountId: existing.toAccountId ?? '',
@@ -140,6 +144,10 @@ function initialDraft(
 
 // Expense first: it is what gets recorded most, and matches the quick-add sheet.
 const typeOptions = (['expense', 'income', 'transfer'] as const).map((t) => ({
+  value: t,
+  label: transactionTypes[t].label,
+}))
+const adjustmentOptions = (['adjustment_in', 'adjustment_out'] as const).map((t) => ({
   value: t,
   label: transactionTypes[t].label,
 }))
@@ -183,12 +191,13 @@ function TransactionForm({
   )
 
   const isTransfer = draft.type === 'transfer'
+  const isAdjustment = isAdjustmentType(draft.type)
   const valid =
     draft.amount > 0 &&
     accountId !== '' &&
     (isTransfer
       ? toAccountId !== '' && toAccountId !== accountId
-      : categoryChoices.some((c) => c.id === draft.categoryId))
+      : isAdjustment || categoryChoices.some((c) => c.id === draft.categoryId))
 
   function changeType(type: FormType) {
     const keepCategory = categories.some((c) => c.id === draft.categoryId && c.type === type)
@@ -203,7 +212,9 @@ function TransactionForm({
     const input: TransactionInput =
       type === 'transfer'
         ? { type, ...common, accountId, toAccountId }
-        : { type, ...common, accountId, categoryId: draft.categoryId }
+        : isAdjustmentType(type)
+          ? { type, ...common, accountId }
+          : { type, ...common, accountId, categoryId: draft.categoryId }
     // mutateAsync: if the user already left, still clear the draft and confirm the save.
     save.mutateAsync({ id: existing?.id, input }).then(
       (saved) => {
@@ -239,7 +250,9 @@ function TransactionForm({
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-xl">
       <SubPageHeader
-        title={existing ? 'Ubah transaksi' : 'Catat transaksi'}
+        title={
+          isAdjustment ? 'Ubah koreksi saldo' : existing ? 'Ubah transaksi' : 'Catat transaksi'
+        }
         backTo="/transaksi"
         action={
           existing && (
@@ -251,12 +264,21 @@ function TransactionForm({
       />
 
       <form id="transaction-form" onSubmit={submit} className="flex-1 space-y-6 px-4 pb-6">
-        <SegmentedControl
-          label="Jenis transaksi"
-          value={draft.type}
-          options={typeOptions}
-          onChange={changeType}
-        />
+        {isAdjustmentType(draft.type) ? (
+          <SegmentedControl
+            label="Arah koreksi"
+            value={draft.type}
+            options={adjustmentOptions}
+            onChange={(type) => set({ type })}
+          />
+        ) : (
+          <SegmentedControl
+            label="Jenis transaksi"
+            value={draft.type}
+            options={typeOptions}
+            onChange={changeType}
+          />
+        )}
 
         <div>
           <label htmlFor="amount" className={labelClass}>
@@ -302,6 +324,19 @@ function TransactionForm({
                 </Link>
               </p>
             )}
+          </>
+        ) : isAdjustment ? (
+          <>
+            <AccountPicker
+              label="Dompet"
+              accounts={accountChoices}
+              value={accountId}
+              onChange={(accountId) => set({ accountId })}
+            />
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Koreksi dari Sesuaikan saldo: mengubah saldo dompet tanpa dihitung sebagai pemasukan
+              atau pengeluaran di laporan.
+            </p>
           </>
         ) : (
           <>
@@ -433,12 +468,16 @@ function deleteMessage(t: Transaction, accounts: Account[], categories: Category
   const what =
     t.type === 'transfer'
       ? `Transfer ${amount} dari ${wallet(t.accountId)} ke ${wallet(t.toAccountId)}`
-      : `${t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${amount} · ${
-          categories.find((c) => c.id === t.categoryId)?.name ?? 'Tanpa kategori'
-        }`
+      : isAdjustmentType(t.type)
+        ? `Koreksi saldo ${transactionTypes[t.type].sign}${amount}`
+        : `${t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${amount} · ${
+            categories.find((c) => c.id === t.categoryId)?.name ?? 'Tanpa kategori'
+          }`
+  // Removing money that came in lowers the balance again, and the other way round.
+  const cameIn = t.type === 'income' || t.type === 'adjustment_in'
   const effect =
     t.type === 'transfer'
       ? `Uangnya kembali ke ${wallet(t.accountId)}.`
-      : `Saldo ${wallet(t.accountId)} ${t.type === 'income' ? 'berkurang' : 'bertambah'} ${amount}.`
+      : `Saldo ${wallet(t.accountId)} ${cameIn ? 'berkurang' : 'bertambah'} ${amount}.`
   return `${what} · ${formatDate(t.date)} akan dihapus permanen. ${effect}`
 }

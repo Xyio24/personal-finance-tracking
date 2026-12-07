@@ -16,6 +16,10 @@ export const secondaryButtonClass = `${buttonBase} btn-secondary`
 
 export const dangerButtonClass = `${buttonBase} btn-danger`
 
+/** Compact secondary capsule for an action inside a card ("Sesuaikan"). */
+export const smallButtonClass =
+  'glass-press btn-secondary flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:opacity-50'
+
 /** Round clear-glass icon button (header actions, back, close, month arrows). */
 export const glassIconButtonClass =
   'glass glass-sm glass-button flex size-10 shrink-0 items-center justify-center rounded-full text-slate-800 dark:text-slate-100'

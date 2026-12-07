@@ -331,3 +331,46 @@ describe('demo API corrections and deletes', () => {
     ).rejects.toSatisfy(refusedWith('savings_below_withdrawn'))
   })
 })
+
+describe('demo API balance adjustments', () => {
+  const refusedWith = (code: string) => (e: unknown) => e instanceof ApiError && e.message === code
+  const balanceOf = async (id: string) =>
+    (await demoRequest<Account[]>('/accounts')).find((a) => a.id === id)?.balance
+
+  it('records the gap as "Tak tercatat" or as a correction, like the server', async () => {
+    const { cash } = await lookups()
+    const date = toDateKey(new Date())
+
+    const spent = await post<Transaction>(`/accounts/${cash.id}/adjustments`, {
+      balance: cash.balance - 30_000,
+      mode: 'unrecorded',
+      date,
+    })
+    expect(spent).toMatchObject({ type: 'expense', amount: 30_000, accountId: cash.id })
+    const categories = await demoRequest<Category[]>('/categories')
+    expect(categories.find((c) => c.id === spent.categoryId)).toMatchObject({
+      name: 'Tak tercatat',
+      type: 'expense',
+    })
+    expect(categories.find((c) => c.id === spent.categoryId)).not.toHaveProperty('systemKey')
+
+    const again = await post<Transaction>(`/accounts/${cash.id}/adjustments`, {
+      balance: cash.balance - 40_000,
+      mode: 'unrecorded',
+      date,
+    })
+    expect(again.categoryId).toBe(spent.categoryId)
+
+    const fixed = await post<Transaction>(`/accounts/${cash.id}/adjustments`, {
+      balance: 5_000,
+      mode: 'correction',
+      date,
+    })
+    expect(fixed).toMatchObject({ type: 'adjustment_out', categoryId: null })
+    expect(await balanceOf(cash.id)).toBe(5_000)
+
+    await expect(
+      post(`/accounts/${cash.id}/adjustments`, { balance: 5_000, mode: 'correction', date }),
+    ).rejects.toSatisfy(refusedWith('no_difference'))
+  })
+})

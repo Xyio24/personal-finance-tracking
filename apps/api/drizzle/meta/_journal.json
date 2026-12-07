@@ -29,6 +29,13 @@
       "when": 1794734302480,
       "tag": "0003_debts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796635732169,
+      "tag": "0004_balance_adjustments",
+      "breakpoints": true
     }
   ]
 }

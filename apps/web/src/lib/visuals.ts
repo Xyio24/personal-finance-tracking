@@ -7,6 +7,7 @@ import {
   Bus,
   Car,
   CircleEllipsis,
+  CircleHelp,
   Coffee,
   Coins,
   Droplet,
@@ -79,6 +80,7 @@ export const categoryIcons: Record<CategoryIcon, LucideIcon> = {
   'piggy-bank': PiggyBank,
   banknote: Banknote,
   coins: Coins,
+  'circle-help': CircleHelp,
   'circle-ellipsis': CircleEllipsis,
 }
 
@@ -177,5 +179,16 @@ export const transactionTypes: Record<
     label: 'Terima piutang',
     amountClass: 'text-slate-600 dark:text-slate-300',
     sign: '',
+  },
+  // A correction moves the balance but is neither income nor expense: signed, but not colored.
+  adjustment_in: {
+    label: 'Tambah saldo',
+    amountClass: 'text-slate-600 dark:text-slate-300',
+    sign: '+',
+  },
+  adjustment_out: {
+    label: 'Kurangi saldo',
+    amountClass: 'text-slate-600 dark:text-slate-300',
+    sign: '−',
   },
 }

@@ -12,6 +12,8 @@ export const TRANSACTION_TYPES = [
   'debt_lend',
   'debt_repay',
   'debt_collect',
+  'adjustment_in',
+  'adjustment_out',
 ] as const
 export type TransactionType = (typeof TRANSACTION_TYPES)[number]
 
@@ -37,12 +39,23 @@ export const isDebtType = (type: TransactionType): type is DebtType =>
 export const DEBT_PAYMENT_TYPES = ['debt_repay', 'debt_collect'] as const
 export type DebtPaymentType = (typeof DEBT_PAYMENT_TYPES)[number]
 
+/**
+ * A balance correction ("Sesuaikan saldo" > "Koreksi saja"): the wallet's balance moves up
+ * (adjustment_in) or down (adjustment_out) to match reality, without counting as income or
+ * expense in any report.
+ */
+export const ADJUSTMENT_TYPES = ['adjustment_in', 'adjustment_out'] as const
+export type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number]
+export const isAdjustmentType = (type: TransactionType): type is AdjustmentType =>
+  type === 'adjustment_in' || type === 'adjustment_out'
+
 /** Types that put money into the wallet in `accountId` (all others take money out of it). */
 export const WALLET_INFLOW_TYPES = [
   'income',
   'saving_withdrawal',
   'debt_borrow',
   'debt_collect',
+  'adjustment_in',
 ] as const satisfies readonly TransactionType[]
 
 const common = {
@@ -55,7 +68,8 @@ const common = {
  * Income goes into `accountId`, expense comes out of it, transfer moves `accountId` ->
  * `toAccountId`. A savings deposit moves money from `accountId` into goal `goalId`; a
  * withdrawal moves it from the goal back into `accountId`. A debt payment pays a "hutang"
- * from `accountId` (debt_repay) or receives a "piutang" payment into it (debt_collect).
+ * from `accountId` (debt_repay) or receives a "piutang" payment into it (debt_collect). A
+ * balance correction moves `accountId` up (adjustment_in) or down (adjustment_out).
  */
 export const transactionInputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('income'), accountId: z.uuid(), categoryId: z.uuid(), ...common }),
@@ -75,6 +89,8 @@ export const transactionInputSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('debt_repay'), accountId: z.uuid(), debtId: z.uuid(), ...common }),
   z.object({ type: z.literal('debt_collect'), accountId: z.uuid(), debtId: z.uuid(), ...common }),
+  z.object({ type: z.literal('adjustment_in'), accountId: z.uuid(), ...common }),
+  z.object({ type: z.literal('adjustment_out'), accountId: z.uuid(), ...common }),
 ])
 export type TransactionInput = z.infer<typeof transactionInputSchema>
 

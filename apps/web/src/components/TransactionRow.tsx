@@ -3,6 +3,7 @@ import {
   type Category,
   type Debt,
   formatRupiah,
+  isAdjustmentType,
   isDebtType,
   type SavingsGoal,
   type Transaction,
@@ -10,7 +11,7 @@ import {
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { transactionTypes } from '../lib/visuals'
-import { CategoryBadge, TransferBadge } from './Badges'
+import { AdjustmentBadge, CategoryBadge, TransferBadge } from './Badges'
 import { PersonAvatar } from './DebtVisuals'
 
 export type Lookups = {
@@ -84,6 +85,10 @@ export function TransactionRow({
     title = person ? `${label} ${into ? 'dari' : 'ke'} ${person}` : label
     detail = withNote(into ? `ke ${account}` : `dari ${account}`)
     href = `/hutang/${t.debtId}`
+  } else if (isAdjustmentType(t.type)) {
+    badge = <AdjustmentBadge />
+    title = 'Koreksi saldo'
+    detail = withNote(account)
   } else {
     const category = lookups.categories.get(t.categoryId ?? '')
     badge = (

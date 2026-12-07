@@ -40,6 +40,8 @@ export type ApiErrorCode =
   | 'debt_overpaid'
   | 'debt_below_paid'
   | 'managed_by_debt'
+  | 'no_difference'
+  | 'adjustment_too_large'
 
 export function apiError(c: Context, error: ApiErrorCode, status: 400 | 404 | 409) {
   return c.json({ error }, status)

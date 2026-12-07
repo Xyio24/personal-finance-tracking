@@ -71,6 +71,10 @@ tetap mewajibkan session, dan build production tidak berisi kode demo sama sekal
 - **Kategori** pemasukan/pengeluaran dengan ikon & warna; 18 kategori awal dibuat saat login
   pertama
 - **Transaksi**: pengeluaran, pemasukan, dan transfer antar dompet; ubah dan hapus
+- **Sesuaikan saldo**: ketik saldo asli sebuah dompet, selisihnya dicatat otomatis. Pilih
+  _Lupa dicatat_ (jadi pemasukan/pengeluaran kategori "Tak tercatat", ikut dihitung di laporan)
+  atau _Koreksi saja_ (saldo dibetulkan tanpa masuk laporan). Bisa dari kartu saldo di halaman
+  Transaksi saat difilter per dompet, atau dari Pengaturan → Dompet; bisa diurungkan
 - **Riwayat** per bulan, dikelompokkan per hari, dengan total pemasukan/pengeluaran/selisih
 - **Beranda**: kekayaan bersih (dompet + tabungan + piutang − hutang), hutang/piutang yang
   jatuh tempo, ringkasan bulan ini, saldo per dompet, pengeluaran per kategori, transaksi

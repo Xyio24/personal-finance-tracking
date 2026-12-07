@@ -2,7 +2,10 @@ import {
   type Account,
   accountInputSchema,
   accountUpdateSchema,
+  balanceAdjustment,
+  balanceAdjustmentSchema,
   type Category,
+  type CategoryType,
   CUSTOM_CATEGORY_SORT,
   cascadeDeleteQuerySchema,
   categoryInputSchema,
@@ -18,6 +21,7 @@ import {
   goalDelta,
   goalInputSchema,
   goalUpdateSchema,
+  MAX_AMOUNT,
   type MonthlyTotal,
   matchesFilters,
   monthlyReportQuerySchema,
@@ -33,6 +37,7 @@ import {
   transactionInputSchema,
   transactionListQuerySchema,
   transactionsToCsv,
+  UNRECORDED_CATEGORY,
 } from '@finance/shared'
 import type { z } from 'zod'
 import { ApiError } from './errors'
@@ -44,7 +49,7 @@ import { ApiError } from './errors'
  */
 
 type StoredAccount = Omit<Account, 'balance'>
-type StoredCategory = Category & { sortOrder: number }
+type StoredCategory = Category & { sortOrder: number; systemKey?: string }
 type StoredGoal = Omit<SavingsGoal, 'balance' | 'savedLast90Days'>
 type StoredDebt = Omit<Debt, 'paid' | 'remaining' | 'accountId'>
 type Store = {
@@ -67,7 +72,7 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
   store ??= seed()
 
   const url = new URL(path, 'https://demo.invalid')
-  const [resource, id] = url.pathname.split('/').filter(Boolean)
+  const [resource, id, sub] = url.pathname.split('/').filter(Boolean)
   const method = (init.method ?? 'GET').toUpperCase()
   // Like the real API, a change made without a connection fails (fetch rejects the same way).
   // Reads are left alone: queries already wait while offline, and the demo export reads locally.
@@ -76,7 +81,7 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
   }
   const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
 
-  const result = route(store, method, resource, id, url.searchParams, body)
+  const result = route(store, method, resource, id, sub, url.searchParams, body)
   return (result === undefined ? undefined : structuredClone(result)) as T
 }
 
@@ -85,10 +90,15 @@ function route(
   method: string,
   resource: string | undefined,
   id: string | undefined,
+  sub: string | undefined,
   query: URLSearchParams,
   body: unknown,
 ): unknown {
   if (resource === 'auth') return undefined
+  if (resource === 'accounts' && sub === 'adjustments' && method === 'POST') {
+    return adjustBalance(db, id, body)
+  }
+  if (sub) throw new ApiError(404, 'not_found')
   if (resource === 'accounts') return accountsRoute(db, method, id, body)
   if (resource === 'categories') return categoriesRoute(db, method, id, body)
   if (resource === 'transactions') return transactionsRoute(db, method, id, query, body)
@@ -156,9 +166,54 @@ function accountsRoute(db: Store, method: string, id: string | undefined, body: 
   throw new ApiError(404, 'not_found')
 }
 
+/** Same as POST /api/accounts/:id/adjustments ("Sesuaikan saldo"). */
+function adjustBalance(db: Store, id: string | undefined, body: unknown): Transaction {
+  const { balance, mode, date, note } = parse(balanceAdjustmentSchema, body)
+  const account = withBalances(db).find((a) => a.id === id)
+  if (!account) throw new ApiError(404, 'not_found')
+  if (account.archived) throw new ApiError(400, 'archived_account')
+  const move = balanceAdjustment(account.balance, balance, mode)
+  if (!move) throw new ApiError(400, 'no_difference')
+  if (move.amount > MAX_AMOUNT) throw new ApiError(400, 'adjustment_too_large')
+  const transaction: Transaction = {
+    ...move,
+    id: uuid(),
+    accountId: account.id,
+    toAccountId: null,
+    categoryId:
+      move.type === 'income' || move.type === 'expense' ? unrecordedCategory(db, move.type) : null,
+    goalId: null,
+    debtId: null,
+    date,
+    note: note || null,
+    createdAt: now(),
+  }
+  db.transactions.push(transaction)
+  return transaction
+}
+
+/** The "Tak tercatat" category of this type, created on first use; found by key, not name. */
+function unrecordedCategory(db: Store, type: CategoryType): string {
+  const { key, ...looks } = UNRECORDED_CATEGORY
+  const found = db.categories.find((c) => c.type === type && c.systemKey === key)
+  if (found) return found.id
+  const category: StoredCategory = {
+    ...looks,
+    type,
+    id: uuid(),
+    archived: false,
+    createdAt: now(),
+    sortOrder: CUSTOM_CATEGORY_SORT,
+    systemKey: key,
+  }
+  db.categories.push(category)
+  return category.id
+}
+
 // Categories
 
-const publicCategory = ({ sortOrder: _, ...category }: StoredCategory): Category => category
+const publicCategory = ({ sortOrder: _, systemKey: __, ...category }: StoredCategory): Category =>
+  category
 
 function categoriesRoute(db: Store, method: string, id: string | undefined, body: unknown) {
   if (!id && method === 'GET') {

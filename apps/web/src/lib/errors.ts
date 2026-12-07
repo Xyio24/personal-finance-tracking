@@ -32,6 +32,8 @@ const messages: Record<string, string> = {
   managed_by_debt: 'Catatan ini diatur dari halaman hutang/piutangnya.',
   savings_already_used:
     'Sebagian uang dari catatan ini sudah diculik. Hapus dulu catatan culiknya, baru yang ini.',
+  no_difference: 'Saldonya sudah sama, tidak ada yang perlu disesuaikan.',
+  adjustment_too_large: 'Selisihnya terlalu besar untuk dicatat sekaligus.',
   unauthorized: 'Sesi login berakhir. Silakan masuk lagi.',
   too_many_requests: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
 }

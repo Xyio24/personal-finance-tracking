@@ -1,5 +1,5 @@
 import type { AccountType, CategoryColor, CategoryIcon } from '@finance/shared'
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, Scale } from 'lucide-react'
 import { accountTypes, categoryColors, categoryIcons } from '../lib/visuals'
 
 const sizes = { sm: 'size-9 rounded-xl', md: 'size-11 rounded-xl', lg: 'size-14 rounded-2xl' }
@@ -32,6 +32,17 @@ export function AccountBadge({ type, size = 'md' }: { type: AccountType; size?: 
       className={`flex shrink-0 items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 ${sizes[size]}`}
     >
       <Icon className={iconSizes[size]} aria-hidden />
+    </span>
+  )
+}
+
+/** A balance correction ("Koreksi saja"). */
+export function AdjustmentBadge({ size = 'md' }: { size?: Size }) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 ${sizes[size]}`}
+    >
+      <Scale className={iconSizes[size]} aria-hidden />
     </span>
   )
 }

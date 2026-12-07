@@ -2,6 +2,7 @@ import {
   type Account,
   type AccountInput,
   type AccountUpdate,
+  type BalanceAdjustment,
   type Category,
   type CategoryInput,
   type CategoryUpdate,
@@ -224,6 +225,26 @@ export function useSaveTransaction() {
   })
 }
 
+/**
+ * "Sesuaikan saldo": records the gap between the app's balance and the real one. Like a saved
+ * transaction, the entry shows up in its month right away; the first "Lupa dicatat" also
+ * creates the "Tak tercatat" category, so categories refresh too.
+ */
+export function useAdjustBalance() {
+  return useMutation({
+    mutationFn: ({ accountId, ...input }: BalanceAdjustment & { accountId: string }) =>
+      api<Transaction>(`/accounts/${accountId}/adjustments`, jsonBody('POST', input)),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Transaction[]>(
+        queryKeys.month(toMonthKey(saved.date)),
+        (list) => list && [...list, saved].sort(newestFirst),
+      )
+      void queryClient.invalidateQueries({ queryKey: queryKeys.categories })
+      refreshMoney()
+    },
+  })
+}
+
 /** What to send to record a transaction again exactly as it was (undo of a delete). */
 export function transactionInputOf(t: Transaction): TransactionInput | null {
   const common = { amount: t.amount, accountId: t.accountId, date: t.date, note: t.note }
@@ -239,6 +260,9 @@ export function transactionInputOf(t: Transaction): TransactionInput | null {
     case 'debt_repay':
     case 'debt_collect':
       return t.debtId ? { ...common, type: t.type, debtId: t.debtId } : null
+    case 'adjustment_in':
+    case 'adjustment_out':
+      return { ...common, type: t.type }
     default:
       return null // a debt's opening move only changes through the debt itself
   }

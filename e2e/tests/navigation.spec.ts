@@ -104,6 +104,33 @@ test('pages slide in from the right going deeper and from the left going back', 
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
 })
 
+test('a tab tapped while the previous page is still sliding in stays clickable', async ({
+  page,
+}) => {
+  // The steps that made Chromium keep hit-testing the page as it was mid-slide, every time:
+  // after that, every tap landed on the wrapper instead (pageMotion.ts).
+  await openApp(page)
+  await goTo(page, 'Transaksi')
+  await expect(page.getByRole('region', { name: 'Ringkasan' })).toBeVisible()
+  await page.getByRole('link', { name: 'Pengaturan akun' }).first().click()
+  await page.getByRole('link', { name: /Tunai, rekening bank, e-wallet/ }).click()
+  await page.getByRole('button', { name: /GoPay/ }).click()
+  await page.getByRole('button', { name: 'Sesuaikan', exact: true }).click()
+  await page.keyboard.type('1000000')
+  await page
+    .getByRole('dialog', { name: 'Sesuaikan saldo' })
+    .getByRole('button', { name: 'Sesuaikan saldo' })
+    .click()
+  await expect(page.getByRole('button', { name: /GoPay/ })).toContainText('Rp 1.000.000')
+
+  // "Back" slides Pengaturan in; the tab is tapped before that slide is over.
+  await page.getByRole('button', { name: 'Kembali' }).first().click()
+  await goTo(page, 'Transaksi')
+  await expect(page.getByRole('region', { name: 'Ringkasan' })).toBeVisible()
+  await page.locator('li a[href^="/transaksi/"]').first().click({ timeout: 5_000 })
+  await expect(page.getByRole('heading', { name: /^Ubah/ })).toBeVisible()
+})
+
 test('the Piutang tab is still selected after opening a piutang and coming back', async ({
   page,
 }) => {

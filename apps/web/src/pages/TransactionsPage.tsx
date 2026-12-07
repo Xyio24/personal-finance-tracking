@@ -11,6 +11,8 @@ import {
 import { ChevronRight, ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { AdjustBalanceSheet } from '../components/AdjustBalanceSheet'
+import { AccountBadge } from '../components/Badges'
 import { FilterSheet } from '../components/FilterSheet'
 import { MonthSwitcher } from '../components/MonthSwitcher'
 import { PageHeader } from '../components/PageHeader'
@@ -23,6 +25,7 @@ import {
   primaryButtonClass,
   rightColumnClass,
   secondaryButtonClass,
+  smallButtonClass,
   stickyColumnClass,
 } from '../components/ui'
 import { formatDayHeading, formatMonth, formatSignedRupiah } from '../lib/format'
@@ -81,6 +84,7 @@ export function TransactionsPage() {
   const { filters, q, update } = useListParams()
   const [text, setText] = useState(q)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [adjusting, setAdjusting] = useState(false)
 
   // Search as you type, without a request per keystroke. The timer restarts only when the
   // text changes; the effect event always sees the latest URL state.
@@ -120,6 +124,8 @@ export function TransactionsPage() {
   ].filter((chip): chip is { key: keyof TransactionFilters; label: string } => Boolean(chip))
   const clearFilters = () =>
     update({ type: undefined, categoryId: undefined, accountId: undefined })
+  // Looking at one wallet: show what it holds, and let it be matched to reality.
+  const wallet = filters.accountId ? lookups.accounts.get(filters.accountId) : undefined
 
   return (
     <>
@@ -193,6 +199,34 @@ export function TransactionsPage() {
                 </button>
               ))}
             </div>
+          )}
+
+          {wallet && (
+            <section
+              aria-label={`Saldo ${wallet.name}`}
+              className={`mx-4 mt-3 flex items-center gap-3 p-4 ${cardClass}`}
+            >
+              <AccountBadge type={wallet.type} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  Saldo {wallet.name}
+                </p>
+                <p
+                  className={`truncate font-semibold tabular-nums ${wallet.balance < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}
+                >
+                  {formatRupiah(wallet.balance)}
+                </p>
+              </div>
+              {!wallet.archived && (
+                <button
+                  type="button"
+                  onClick={() => setAdjusting(true)}
+                  className={smallButtonClass}
+                >
+                  Sesuaikan
+                </button>
+              )}
+            </section>
           )}
 
           {!searching && (
@@ -291,6 +325,12 @@ export function TransactionsPage() {
           </div>
         </div>
       </div>
+
+      <AdjustBalanceSheet
+        account={wallet ?? null}
+        open={adjusting && wallet !== undefined}
+        onClose={() => setAdjusting(false)}
+      />
 
       {accounts.data && categories.data && (
         <FilterSheet
