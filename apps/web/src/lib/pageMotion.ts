@@ -79,8 +79,15 @@ export function playPageMotion(motion: PageMotion) {
         duration: reduce ? REDUCED_MS : FADE_MS,
         easing: 'ease-out',
       })
-  // The clip goes once nothing is moving any more (an older slide may outlast a newer fade).
   animation.addEventListener('finish', () => {
-    if (frame.getAnimations().length === 0) clip.style.removeProperty('overflow-x')
+    if (frame.getAnimations().length > 0) return // an older slide may outlast a newer fade
+    clip.style.removeProperty('overflow-x')
+    // Touch the transform once. When the page changed during a slide (a tab tapped right after
+    // "back"), Chromium can keep hit-testing the frame as it was mid-slide: every tap then lands
+    // on the wrapper, for good, until the transform changes again (navigation.spec "stays
+    // clickable" hit it every run). Set and cleared in one task, so nothing is drawn with it.
+    frame.style.transform = 'translateZ(0)'
+    void frame.offsetHeight
+    frame.style.removeProperty('transform')
   })
 }
