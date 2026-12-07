@@ -82,7 +82,9 @@ test('wide pages sit in two columns, and nothing scrolls sideways', async ({ pag
 
   // A detail page: the summary on the left, its history on the right.
   await page.getByRole('link', { name: /Kakak/ }).first().click()
-  const summary = await box(page.getByRole('region', { name: 'Ringkasan' }))
+  await expect(page.getByRole('heading', { name: 'Kakak', level: 1 })).toBeVisible()
+  // Exact: the list behind it has a "Ringkasan hutang dan piutang" that is on its way out.
+  const summary = await box(page.getByRole('region', { name: 'Ringkasan', exact: true }))
   const history = await box(page.getByRole('heading', { name: 'Riwayat' }))
   expect(history.x).toBeGreaterThan(summary.x + summary.width)
   await expectNoSidewaysScroll(page, 'Detail hutang')
