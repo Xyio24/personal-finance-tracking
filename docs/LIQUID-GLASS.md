@@ -18,11 +18,13 @@ value, change it in both places.
 | Pill engine (springs, lens, drag)    | `apps/web/src/components/useLiquidPill.ts`              |
 | Spring and shape math (pure)         | `apps/web/src/lib/tabPill.ts` (+ `.test.ts`)            |
 | Tab bar and "+"                      | `apps/web/src/components/BottomNav.tsx`                 |
+| Desktop sidebar                      | `apps/web/src/components/SideNav.tsx`                   |
 | Segmented control                    | `apps/web/src/components/SegmentedControl.tsx`          |
 | Button and icon-button class strings | `apps/web/src/components/ui.ts`                         |
 | Sheet (popup)                        | `apps/web/src/components/Sheet.tsx`                     |
 | Headers, month switcher, toast       | `SubPageHeader.tsx`, `MonthSwitcher.tsx`, `Toaster.tsx` |
 | Behavior tests                       | `e2e/tests/bottom-nav.spec.ts`, `segmented.spec.ts`     |
+| Desktop layout tests                 | `e2e/tests/desktop.spec.ts`                             |
 
 ## 1. Where glass goes, and where it doesn't
 
@@ -32,7 +34,7 @@ noise.
 
 | Glass                                                         | Not glass (stays solid)              |
 | ------------------------------------------------------------- | ------------------------------------ |
-| Tab bar, "+" button                                           | Cards, list rows, charts             |
+| Tab bar, "+" button, desktop sidebar                          | Cards, list rows, charts             |
 | Sheets (popups), toasts                                       | Text, amounts, badges                |
 | Buttons (primary, secondary, danger)                          | Inputs and chips (a light fill only) |
 | Round icon buttons: back, close, header actions, month arrows | Category tiles, avatars              |
@@ -141,6 +143,51 @@ Safari.
 
 The "+" sits beside the capsule, never in its middle, where the pill would have to slide over
 it.
+
+### Desktop sidebar (lg, 1024px and up)
+
+On desktop the tab bar and "+" are hidden (`lg:hidden`) and a floating glass sidebar takes their
+place, like the sidebars of iPadOS and macOS 26.
+
+```
+╭─ .glass, rounded-[1.75rem] ─╮
+│ ▣ Finance                   │   logo 32px, name text-lg bold
+│ ╭─────────────────────────╮ │
+│ │  +  Catat transaksi     │ │   .btn-primary capsule, h-11: opens the form directly
+│ ╰─────────────────────────╯ │
+│ ╭─────────────────────────╮ │
+│ │ ⌂  Beranda              │ │   current item: resting-pill shade, emerald text
+│ ╰─────────────────────────╯ │
+│   ⇄  Transaksi              │   h-11 rounded-full rows, icon 20px, text-sm medium
+│   ◔  Laporan                │
+│   🐷 Tabungan               │
+│   🤲 Hutang & Piutang       │
+│                             │
+│ (D) Demo                    │   account at the bottom (mt-auto) → Pengaturan
+│     Pengaturan              │
+╰─────────────────────────────╯
+```
+
+| Thing          | Value                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Panel          | `.glass`, `fixed inset-y-3 left-3 w-60` (240px, 12px from the edges), `rounded-[1.75rem]`, `p-3`, `z-20` |
+| Items          | `NavLink`, `h-11 rounded-full px-3.5 gap-3`, `slate-700` [`slate-200`]                                   |
+| Current item   | `slate-900/0.08` [`white/0.12`], `emerald-700` [`emerald-300`]: the tab bar's resting pill               |
+| Hover          | `slate-900/0.04` [`white/0.06`]                                                                          |
+| Page beside it | `lg:pl-[16.5rem] lg:pr-3`, content `max-w-5xl` centered; toasts `lg:pl-[16.5rem]`                        |
+
+No liquid pill here: Apple's sidebars mark the selection with a plain highlight, and a mouse
+has nothing to drag. Laporan is a sidebar destination, so its `SubPageHeader` gets
+`sidebarRoot`: no back arrow and the large title on desktop.
+
+Desktop also gets what a mouse needs: `hover:` next to every `active:` background (Tailwind's
+`hover:` only applies where the device can hover, so phones never get stuck hover colors), a
+pointer cursor on buttons, and glass that brightens slightly under the pointer
+(`brightness(1.05)`; pressed is `1.1`/`1.06` as before).
+
+Page layout on desktop is content, not glass: from `xl` (1280px) the wide pages put a summary in
+a left column (2fr, sticky under a `PageHeader`) and the list or history in a right column
+(3fr); see `columnsClass` in `ui.ts`.
 
 ### Segmented control
 
@@ -310,12 +357,15 @@ checked on a real iPhone or Mac.
    - `bottom-nav.spec.ts`: the pill follows the route, hides outside the tabs, can be dragged,
      a wobbly press is still a tap, and it doesn't slide with reduced motion.
    - `segmented.spec.ts`: tap or drag to choose, and only the real options are announced.
+   - `desktop.spec.ts`: the sidebar replaces the tab bar from 1024px, marks the current page,
+     opens the form, and wide pages split into two columns without scrolling sideways.
 3. **Screenshots** in light and dark:
    - the tab bar over white and over colorful content, and mid-slide;
    - a segmented control at rest and mid-drag;
    - a short sheet, and a long one scrolled (frosted header);
    - a sub page with header buttons, scrolled;
-   - a toast.
+   - a toast;
+   - desktop at 1440, 1280 and 1100px wide: the sidebar, two columns, a sheet.
 
    What to look for:
    - page colors come through clear glass;
@@ -324,6 +374,7 @@ checked on a real iPhone or Mac.
    - exactly one highlighted option;
    - no doubled label under a lens;
    - text on sheets is crisp.
+
 4. **Mutation check:** break one piece on purpose (e.g. remove `draggable={false}`, the
    reduced-motion branch, or the `onPick` call) and confirm a test fails.
 

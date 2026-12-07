@@ -101,6 +101,9 @@ tetap mewajibkan session, dan build production tidak berisi kode demo sama sekal
   setiap pilihan segmen (mis. Hutang/Piutang) yang terangkat, meluncur seperti cairan, dan bisa
   diseret. Spesifikasi lengkapnya (material, ukuran, rumus gerak) ada di
   [docs/LIQUID-GLASS.md](docs/LIQUID-GLASS.md), supaya bisa ditiru persis.
+- **Tampilan desktop**: di layar lebar (≥1024px) navigasi bawah berganti menjadi sidebar kaca di
+  kiri, lalu dari 1280px halaman utama terbagi dua kolom (ringkasan di kiri, daftar di kanan).
+  Ada efek hover dan kursor tangan untuk mouse.
 - **Salah input bisa diperbaiki**: setiap transaksi, isi/culik, pembayaran hutang, dan hutang/
   piutang itu sendiri (termasuk tanggal, dompet, dan jenisnya) bisa diubah atau dihapus.
   Hutang/piutang dan tabungan bisa dihapus beserta seluruh riwayatnya; konfirmasinya menyebut apa
