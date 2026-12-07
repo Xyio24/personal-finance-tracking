@@ -1,6 +1,6 @@
 # Personal Finance Tracker
 
-Aplikasi web pribadi untuk mencatat **pemasukan, pengeluaran, tabungan, dan hutang/piutang**.
+Aplikasi web pribadi untuk mencatat **pemasukan, pengeluaran, tabungan, hutang/piutang, dan aset**.
 Didesain _mobile-first_, login dengan Google (hanya akun yang di-allowlist), dan di-_self-host_
 di server rumah lewat Cloudflare Tunnel.
 
@@ -76,7 +76,7 @@ tetap mewajibkan session, dan build production tidak berisi kode demo sama sekal
   atau _Koreksi saja_ (saldo dibetulkan tanpa masuk laporan). Bisa dari kartu saldo di halaman
   Transaksi saat difilter per dompet, atau dari Pengaturan → Dompet; bisa diurungkan
 - **Riwayat** per bulan, dikelompokkan per hari, dengan total pemasukan/pengeluaran/selisih
-- **Beranda**: kekayaan bersih (dompet + tabungan + piutang − hutang), hutang/piutang yang
+- **Beranda**: kekayaan bersih (dompet + tabungan + aset + piutang − hutang), hutang/piutang yang
   jatuh tempo, ringkasan bulan ini, saldo per dompet, pengeluaran per kategori, transaksi
   terakhir
 - **Laporan** per bulan: pemasukan, pengeluaran, selisih, pengeluaran per hari, perbandingan
@@ -90,6 +90,10 @@ tetap mewajibkan session, dan build production tidak berisi kode demo sama sekal
   dompet seperti paylater), jatuh tempo opsional dengan tanda lewat/dekat jatuh tempo, cicil
   sampai lunas (tidak bisa melebihi sisa), dan _ikhlaskan_ piutang atau anggap hutang lunas
   (bisa dibatalkan)
+- **Aset**: barang berharga seperti HP, laptop, atau motor dengan nilai sekarang (bisa
+  diperbarui) yang ikut dihitung di kekayaan bersih, plus naik/turun nilainya dari harga beli.
+  Pembeliannya bisa dibayar dari dompet atau tidak (barang lama, hadiah); begitu juga saat dijual.
+  Barang yang dihibahkan, hilang, atau rusak bisa dicatat _dilepas_, dan semuanya bisa dibatalkan
 - **Aplikasi di HP (PWA)**: bisa dipasang di layar utama dan berjalan tanpa bilah browser, tetap
   terbuka saat offline (data dimuat lagi begitu tersambung). Data keuangan tidak pernah disimpan
   di cache browser.
@@ -108,14 +112,14 @@ tetap mewajibkan session, dan build production tidak berisi kode demo sama sekal
 - **Tampilan desktop**: di layar lebar (≥1024px) navigasi bawah berganti menjadi sidebar kaca di
   kiri, lalu dari 1280px halaman utama terbagi dua kolom (ringkasan di kiri, daftar di kanan).
   Ada efek hover dan kursor tangan untuk mouse.
-- **Salah input bisa diperbaiki**: setiap transaksi, isi/culik, pembayaran hutang, dan hutang/
-  piutang itu sendiri (termasuk tanggal, dompet, dan jenisnya) bisa diubah atau dihapus.
-  Hutang/piutang dan tabungan bisa dihapus beserta seluruh riwayatnya; konfirmasinya menyebut apa
+- **Salah input bisa diperbaiki**: setiap transaksi, isi/culik, pembayaran hutang, hutang/
+  piutang itu sendiri (termasuk tanggal, dompet, dan jenisnya), dan aset bisa diubah atau dihapus.
+  Hutang/piutang, tabungan, dan aset bisa dihapus beserta seluruh riwayatnya; konfirmasinya menyebut apa
   saja yang ikut terhapus dan dompet mana yang berubah.
 
 Uang disimpan sebagai rupiah bulat (`bigint`), jadi semua penjumlahan eksak. Isi dan culik
-tabungan, juga pinjam dan bayar hutang, hanya memindahkan uang, jadi tidak dihitung sebagai
-pemasukan atau pengeluaran. Saldo tidak pernah disimpan, selalu dihitung dari transaksi, jadi
+tabungan, pinjam dan bayar hutang, juga beli dan jual aset hanya memindahkan uang (atau mengubahnya
+jadi barang), jadi tidak dihitung sebagai pemasukan atau pengeluaran. Saldo tidak pernah disimpan, selalu dihitung dari transaksi, jadi
 menghapus atau mengubah catatan otomatis memperbaiki saldo dompet. Dompet atau kategori yang sudah
 dipakai tidak bisa dihapus, hanya diarsipkan, supaya riwayat tetap utuh.
 

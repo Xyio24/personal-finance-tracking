@@ -162,6 +162,7 @@ place, like the sidebars of iPadOS and macOS 26.
 │   ◔  Laporan                │
 │   🐷 Tabungan               │
 │   🤲 Hutang & Piutang       │
+│   📦 Aset                   │
 │                             │
 │ (D) Demo                    │   account at the bottom (mt-auto) → Pengaturan
 │     Pengaturan              │
@@ -177,7 +178,7 @@ place, like the sidebars of iPadOS and macOS 26.
 | Page beside it | `lg:pl-[16.5rem] lg:pr-3`, content `max-w-5xl` centered; toasts `lg:pl-[16.5rem]`                        |
 
 No liquid pill here: Apple's sidebars mark the selection with a plain highlight, and a mouse
-has nothing to drag. Laporan is a sidebar destination, so its `SubPageHeader` gets
+has nothing to drag. Laporan and Aset are sidebar destinations, so their `SubPageHeader` gets
 `sidebarRoot`: no back arrow and the large title on desktop.
 
 Desktop also gets what a mouse needs: `hover:` next to every `active:` background (Tailwind's
