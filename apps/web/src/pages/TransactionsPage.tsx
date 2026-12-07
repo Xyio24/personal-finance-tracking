@@ -16,7 +16,15 @@ import { MonthSwitcher } from '../components/MonthSwitcher'
 import { PageHeader } from '../components/PageHeader'
 import { ListSkeleton, LoadError } from '../components/QueryState'
 import { type Lookups, TransactionRow, useLookups } from '../components/TransactionRow'
-import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '../components/ui'
+import {
+  cardClass,
+  columnsClass,
+  inputClass,
+  primaryButtonClass,
+  rightColumnClass,
+  secondaryButtonClass,
+  stickyColumnClass,
+} from '../components/ui'
 import { formatDayHeading, formatMonth, formatSignedRupiah } from '../lib/format'
 import { useMonthParam } from '../lib/navigation'
 import {
@@ -117,160 +125,171 @@ export function TransactionsPage() {
     <>
       <PageHeader title="Transaksi" />
 
-      <div className="mx-4 flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Cari catatan atau kategori"
-            aria-label="Cari transaksi di semua bulan"
-            maxLength={100}
-            enterKeyHint="search"
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
-              update({ q: text.trim() })
-              e.currentTarget.blur()
-            }}
-            className={`${inputClass} rounded-full! pr-10 pl-11 [&::-webkit-search-cancel-button]:hidden`}
-          />
-          {text && (
+      {/* Desktop: search, month and totals stay in view on the left while the list scrolls. */}
+      <div className={columnsClass}>
+        <div className={stickyColumnClass}>
+          <div className="mx-4 flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Cari catatan atau kategori"
+                aria-label="Cari transaksi di semua bulan"
+                maxLength={100}
+                enterKeyHint="search"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  update({ q: text.trim() })
+                  e.currentTarget.blur()
+                }}
+                className={`${inputClass} rounded-full! pr-10 pl-11 [&::-webkit-search-cancel-button]:hidden`}
+              />
+              {text && (
+                <button
+                  type="button"
+                  aria-label="Hapus pencarian"
+                  onClick={() => {
+                    setText('')
+                    update({ q: '' })
+                  }}
+                  className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
             <button
               type="button"
-              aria-label="Hapus pencarian"
-              onClick={() => {
-                setText('')
-                update({ q: '' })
-              }}
-              className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 active:bg-slate-100 dark:active:bg-slate-800"
+              onClick={() => setFiltersOpen(true)}
+              aria-label={chips.length ? `Filter (${chips.length} aktif)` : 'Filter'}
+              className="glass glass-sm glass-button relative flex size-12 shrink-0 items-center justify-center rounded-full text-slate-800 dark:text-slate-100"
             >
-              <X className="size-4" aria-hidden />
+              <SlidersHorizontal className="size-5" aria-hidden />
+              {chips.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-semibold text-white">
+                  {chips.length}
+                </span>
+              )}
             </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setFiltersOpen(true)}
-          aria-label={chips.length ? `Filter (${chips.length} aktif)` : 'Filter'}
-          className="glass glass-sm glass-button relative flex size-12 shrink-0 items-center justify-center rounded-full text-slate-800 dark:text-slate-100"
-        >
-          <SlidersHorizontal className="size-5" aria-hidden />
-          {chips.length > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-semibold text-white">
-              {chips.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {chips.length > 0 && (
-        <div className="mx-4 mt-2 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => update({ [chip.key]: undefined })}
-              aria-label={`Hapus filter ${chip.label}`}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-50 pr-2.5 pl-3 text-xs font-medium text-emerald-800 active:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300"
-            >
-              {chip.label}
-              <X className="size-3.5" aria-hidden />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!searching && (
-        <div className="mt-3">
-          <MonthSwitcher month={month} onChange={setMonth} />
-        </div>
-      )}
-
-      {ready && (
-        <section className={`mx-4 mt-3 p-4 ${cardClass}`} aria-label="Ringkasan">
-          {searching && (
-            <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-              {list.length === SEARCH_LIMIT
-                ? `${SEARCH_LIMIT} hasil terbaru untuk “${q}”`
-                : `${list.length} hasil untuk “${q}” di semua bulan`}
-            </p>
-          )}
-          <dl className="grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Pemasukan</dt>
-              <dd className="mt-0.5 truncate font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
-                {formatRupiah(totals.income)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-500 dark:text-slate-400">Pengeluaran</dt>
-              <dd className="mt-0.5 truncate font-semibold text-rose-600 tabular-nums dark:text-rose-400">
-                {formatRupiah(totals.expense)}
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">Selisih</span>
-            <span className="font-semibold tabular-nums">{formatSignedRupiah(totals.net)}</span>
           </div>
-          {!searching && (
-            <Link
-              to={`/laporan?bulan=${month}`}
-              className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-medium text-emerald-600 dark:border-slate-800 dark:text-emerald-400"
-            >
-              Lihat laporan {formatMonth(month)}
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          )}
-        </section>
-      )}
 
-      <div className={`mt-5 transition-opacity ${source.isPlaceholderData ? 'opacity-60' : ''}`}>
-        {failed ? (
-          <LoadError error={failed.error} onRetry={() => failed.refetch()} />
-        ) : !ready ? (
-          <ListSkeleton />
-        ) : list.length > 0 ? (
-          <TransactionGroups list={list} lookups={lookups} />
-        ) : searching || chips.length > 0 ? (
-          <div className={`mx-4 px-6 py-10 text-center ${cardClass}`}>
-            <p className="font-medium">
-              {searching ? `Tidak ada hasil untuk “${q}”` : 'Tidak ada transaksi yang cocok'}
-            </p>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {searching
-                ? 'Coba kata lain, atau hapus filter yang aktif.'
-                : `Tidak ada transaksi di ${formatMonth(month)} dengan filter ini.`}
-            </p>
-            {chips.length > 0 && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className={`${secondaryButtonClass} mx-auto mt-5 w-auto px-6`}
+          {chips.length > 0 && (
+            <div className="mx-4 mt-2 flex flex-wrap gap-2">
+              {chips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => update({ [chip.key]: undefined })}
+                  aria-label={`Hapus filter ${chip.label}`}
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-emerald-50 pr-2.5 pl-3 text-xs font-medium text-emerald-800 active:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300"
+                >
+                  {chip.label}
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!searching && (
+            <div className="mt-3">
+              <MonthSwitcher month={month} onChange={setMonth} />
+            </div>
+          )}
+
+          {ready && (
+            <section className={`mx-4 mt-3 p-4 ${cardClass}`} aria-label="Ringkasan">
+              {searching && (
+                <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+                  {list.length === SEARCH_LIMIT
+                    ? `${SEARCH_LIMIT} hasil terbaru untuk “${q}”`
+                    : `${list.length} hasil untuk “${q}” di semua bulan`}
+                </p>
+              )}
+              <dl className="grid grid-cols-2 gap-4">
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Pemasukan</dt>
+                  <dd className="mt-0.5 truncate font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                    {formatRupiah(totals.income)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Pengeluaran</dt>
+                  <dd className="mt-0.5 truncate font-semibold text-rose-600 tabular-nums dark:text-rose-400">
+                    {formatRupiah(totals.expense)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+                <span className="text-slate-500 dark:text-slate-400">Selisih</span>
+                <span className="font-semibold tabular-nums">{formatSignedRupiah(totals.net)}</span>
+              </div>
+              {!searching && (
+                <Link
+                  to={`/laporan?bulan=${month}`}
+                  className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm font-medium text-emerald-600 dark:border-slate-800 dark:text-emerald-400"
+                >
+                  Lihat laporan {formatMonth(month)}
+                  <ChevronRight className="size-4" aria-hidden />
+                </Link>
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className={rightColumnClass}>
+          <div
+            className={`mt-5 transition-opacity ${source.isPlaceholderData ? 'opacity-60' : ''}`}
+          >
+            {failed ? (
+              <LoadError error={failed.error} onRetry={() => failed.refetch()} />
+            ) : !ready ? (
+              <ListSkeleton />
+            ) : list.length > 0 ? (
+              <TransactionGroups list={list} lookups={lookups} />
+            ) : searching || chips.length > 0 ? (
+              <div className={`mx-4 px-6 py-10 text-center ${cardClass}`}>
+                <p className="font-medium">
+                  {searching ? `Tidak ada hasil untuk “${q}”` : 'Tidak ada transaksi yang cocok'}
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {searching
+                    ? 'Coba kata lain, atau hapus filter yang aktif.'
+                    : `Tidak ada transaksi di ${formatMonth(month)} dengan filter ini.`}
+                </p>
+                {chips.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className={`${secondaryButtonClass} mx-auto mt-5 w-auto px-6`}
+                  >
+                    Hapus filter
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className={`mx-4 flex flex-col items-center px-6 py-10 text-center ${cardClass}`}
               >
-                Hapus filter
-              </button>
+                <ReceiptText className="size-10 text-slate-300 dark:text-slate-600" aria-hidden />
+                <p className="mt-3 font-medium">Belum ada transaksi di {formatMonth(month)}</p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Catat pemasukan atau pengeluaran pertamamu.
+                </p>
+                <Link
+                  to="/transaksi/baru?type=expense"
+                  className={`${primaryButtonClass} mt-5 w-auto px-6`}
+                >
+                  Catat transaksi
+                </Link>
+              </div>
             )}
           </div>
-        ) : (
-          <div className={`mx-4 flex flex-col items-center px-6 py-10 text-center ${cardClass}`}>
-            <ReceiptText className="size-10 text-slate-300 dark:text-slate-600" aria-hidden />
-            <p className="mt-3 font-medium">Belum ada transaksi di {formatMonth(month)}</p>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Catat pemasukan atau pengeluaran pertamamu.
-            </p>
-            <Link
-              to="/transaksi/baru?type=expense"
-              className={`${primaryButtonClass} mt-5 w-auto px-6`}
-            >
-              Catat transaksi
-            </Link>
-          </div>
-        )}
+        </div>
       </div>
 
       {accounts.data && categories.data && (

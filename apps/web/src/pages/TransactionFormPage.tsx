@@ -90,7 +90,7 @@ export function TransactionFormPage() {
 
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-xl">
       <SubPageHeader title={title} backTo="/transaksi" />
       {children}
     </div>
@@ -237,7 +237,7 @@ function TransactionForm({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-xl">
       <SubPageHeader
         title={existing ? 'Ubah transaksi' : 'Catat transaksi'}
         backTo="/transaksi"
@@ -329,7 +329,7 @@ function TransactionForm({
                       className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition ${
                         selected
                           ? 'bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950'
-                          : 'active:bg-slate-100 dark:active:bg-slate-800'
+                          : 'hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800'
                       }`}
                     >
                       <CategoryBadge icon={category.icon} color={category.color} />

@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { NavigationEffects } from './components/NavigationEffects'
 import { OfflineNotice } from './components/OfflineNotice'
-import { PageFrame } from './components/PageFrame'
 import { RequireAuth } from './components/RequireAuth'
 import { Toaster } from './components/Toaster'
 import { AccountsPage } from './pages/AccountsPage'
@@ -37,8 +36,11 @@ export function App() {
             <Route path="pengaturan/dompet" element={<AccountsPage />} />
             <Route path="pengaturan/kategori" element={<CategoriesPage />} />
           </Route>
-          {/* Full-screen forms, without the bottom navigation. */}
-          <Route element={<PageFrame />}>
+          {/* Full-screen forms: no tab bar on phones (the sidebar stays on desktop). Its own key, so
+              going to a form unmounts the tabs' shell: the "Catat cepat" sheet that led here is
+              gone at once, instead of closing over the form, keeping it inert, then taking its
+              focus back. */}
+          <Route element={<AppShell key="form" tabBar={false} />}>
             <Route path="transaksi/baru" element={<TransactionFormPage />} />
             <Route path="transaksi/:id" element={<TransactionFormPage />} />
           </Route>

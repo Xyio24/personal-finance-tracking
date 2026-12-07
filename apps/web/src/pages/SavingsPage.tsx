@@ -9,7 +9,13 @@ import { PageHeader } from '../components/PageHeader'
 import { ListSkeleton, LoadError } from '../components/QueryState'
 import { Sheet } from '../components/Sheet'
 import { HeaderIconButton } from '../components/SubPageHeader'
-import { cardClass, primaryButtonClass } from '../components/ui'
+import {
+  cardClass,
+  columnsClass,
+  primaryButtonClass,
+  rightColumnClass,
+  stickyColumnClass,
+} from '../components/ui'
 import { todayKey } from '../lib/format'
 import { useMonthTransactions, useSavingsGoals } from '../lib/queries'
 
@@ -68,38 +74,44 @@ export function SavingsPage() {
           </button>
         </div>
       ) : (
-        <>
-          <section className={`mx-4 p-4 ${cardClass}`} aria-label="Ringkasan tabungan">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Total tabungan</p>
-            <p className="mt-1 text-2xl font-bold">{formatRupiah(total)}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
-              <div className="min-w-0">
-                <dt className="text-xs text-slate-500 dark:text-slate-400">Diisi bulan ini</dt>
-                <dd className="truncate font-semibold">{formatRupiah(deposited)}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-slate-500 dark:text-slate-400">Diculik bulan ini 🥷</dt>
-                <dd className="truncate font-semibold">{formatRupiah(kidnapped)}</dd>
-              </div>
-            </dl>
-            {kidnaps.length > 0 && (
-              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-                Bulan ini kamu sudah menculik tabungan {kidnaps.length}× 🥷. Jangan keseringan ya.
-              </p>
-            )}
-          </section>
+        <div className={columnsClass}>
+          <div className={stickyColumnClass}>
+            <section className={`mx-4 p-4 ${cardClass}`} aria-label="Ringkasan tabungan">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Total tabungan</p>
+              <p className="mt-1 text-2xl font-bold">{formatRupiah(total)}</p>
+              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Diisi bulan ini</dt>
+                  <dd className="truncate font-semibold">{formatRupiah(deposited)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">
+                    Diculik bulan ini 🥷
+                  </dt>
+                  <dd className="truncate font-semibold">{formatRupiah(kidnapped)}</dd>
+                </div>
+              </dl>
+              {kidnaps.length > 0 && (
+                <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                  Bulan ini kamu sudah menculik tabungan {kidnaps.length}× 🥷. Jangan keseringan ya.
+                </p>
+              )}
+            </section>
+          </div>
 
-          <GoalList title="Sedang dikumpulkan" items={active} />
-          <GoalList title="Tercapai" items={achieved} />
-          {archived.length > 0 && (
-            <details className="mt-6">
-              <summary className="mx-4 cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
-                Diarsipkan ({archived.length})
-              </summary>
-              <GoalList items={archived} />
-            </details>
-          )}
-        </>
+          <div className={rightColumnClass}>
+            <GoalList title="Sedang dikumpulkan" items={active} />
+            <GoalList title="Tercapai" items={achieved} />
+            {archived.length > 0 && (
+              <details className="mt-6">
+                <summary className="mx-4 cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
+                  Diarsipkan ({archived.length})
+                </summary>
+                <GoalList items={archived} />
+              </details>
+            )}
+          </div>
+        </div>
       )}
 
       <Sheet open={creating} onClose={() => setCreating(false)} title="Tabungan baru">
@@ -129,7 +141,7 @@ function GoalList({ title, items }: { title?: string; items: Item[] }) {
           <li key={goal.id}>
             <Link
               to={`/tabungan/${goal.id}`}
-              className={`block p-4 transition active:scale-[0.98] active:bg-slate-100 motion-reduce:active:scale-100 dark:active:bg-slate-800 ${cardClass}`}
+              className={`block p-4 transition active:scale-[0.98] hover:bg-slate-50 active:bg-slate-100 motion-reduce:active:scale-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800 ${cardClass}`}
             >
               <span className="flex items-center gap-3">
                 <CategoryBadge icon={goal.icon} color={goal.color} />

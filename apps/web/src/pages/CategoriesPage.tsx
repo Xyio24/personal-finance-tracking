@@ -13,6 +13,7 @@ import {
   dangerButtonClass,
   inputClass,
   labelClass,
+  narrowPageClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../components/ui'
@@ -43,7 +44,7 @@ export function CategoriesPage() {
   const archived = ofType.filter((c) => c.archived)
 
   return (
-    <>
+    <div className={narrowPageClass}>
       <SubPageHeader
         title="Kategori"
         backTo="/pengaturan"
@@ -107,7 +108,7 @@ export function CategoriesPage() {
           />
         )}
       </Sheet>
-    </>
+    </div>
   )
 }
 
@@ -128,7 +129,7 @@ function CategoryList({
           <button
             type="button"
             onClick={() => onSelect(category)}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800"
+            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800"
           >
             <CategoryBadge icon={category.icon} color={category.color} size="sm" />
             <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>

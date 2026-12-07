@@ -4,7 +4,7 @@ import { useMe } from '../lib/auth'
 import { demoSession, isDemo } from '../lib/demo'
 
 const loginButtonClass =
-  'flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white font-medium text-slate-800 shadow-sm active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:active:bg-slate-800'
+  'flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white font-medium text-slate-800 shadow-sm hover:bg-slate-50 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800'
 
 const errorMessages: Record<string, string> = {
   not_allowed: 'Akun Google ini tidak punya akses ke aplikasi ini.',

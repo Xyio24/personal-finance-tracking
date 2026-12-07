@@ -45,6 +45,14 @@
     display: none;
   }
 
+  /* With a mouse, what can be clicked shows the hand (Tailwind's reset leaves buttons on the
+     arrow). */
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+
   /* Long-pressing a row or button shouldn't open a link preview or select its text. */
   a,
   button,
@@ -267,6 +275,13 @@
     transition:
       transform 360ms cubic-bezier(0.3, 1.5, 0.5, 1),
       filter 200ms ease-out;
+  }
+  /* Under a mouse pointer glass brightens a little; pressed (below) it brightens more. */
+  @media (hover: hover) {
+    .glass-button:hover,
+    .glass-press:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
   }
   .glass-button:active {
     transform: scale(1.08);

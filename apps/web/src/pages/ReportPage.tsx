@@ -14,7 +14,7 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { type Delta, StatTile } from '../components/StatTile'
 import { SubPageHeader } from '../components/SubPageHeader'
 import { useLookups } from '../components/TransactionRow'
-import { cardClass } from '../components/ui'
+import { cardClass, columnsClass } from '../components/ui'
 import { formatMonth, formatShortMonth, formatSignedRupiah } from '../lib/format'
 import { useMonthParam } from '../lib/navigation'
 import { useCategories, useMonthlyReport, useMonthTransactions } from '../lib/queries'
@@ -63,8 +63,11 @@ export function ReportPage() {
 
   return (
     <>
-      <SubPageHeader title="Laporan" backTo="/" />
-      <MonthSwitcher month={month} onChange={setMonth} />
+      <SubPageHeader title="Laporan" backTo="/" sidebarRoot />
+      {/* Desktop: as wide as the left column, over the month's totals. */}
+      <div className="xl:w-[calc((100%-0.5rem)*0.4)]">
+        <MonthSwitcher month={month} onChange={setMonth} />
+      </div>
 
       {failed ? (
         <div className="mt-4">
@@ -75,41 +78,49 @@ export function ReportPage() {
           <ListSkeleton rows={4} />
         </div>
       ) : (
-        <div className={`transition-opacity ${transactions.isPlaceholderData ? 'opacity-60' : ''}`}>
-          <section className="mx-4 mt-3 grid grid-cols-2 gap-3" aria-label="Ringkasan bulan">
-            <StatTile
-              label="Pemasukan"
-              value={formatRupiah(totals.income)}
-              delta={delta(totals.income, previousTotals?.income, true)}
-            />
-            <StatTile
-              label="Pengeluaran"
-              value={formatRupiah(totals.expense)}
-              delta={delta(totals.expense, previousTotals?.expense, false)}
-            />
-            <StatTile label="Selisih" value={formatSignedRupiah(totals.net)} />
-            <StatTile
-              label="Pengeluaran per hari"
-              value={daysSoFar ? formatRupiah(Math.round(totals.expense / daysSoFar)) : '—'}
-            />
-          </section>
+        // Desktop: the month's totals and trend on the left, where the money went on the right.
+        <div
+          className={`transition-opacity ${columnsClass} ${transactions.isPlaceholderData ? 'opacity-60' : ''}`}
+        >
+          <div>
+            <section className="mx-4 mt-3 grid grid-cols-2 gap-3" aria-label="Ringkasan bulan">
+              <StatTile
+                label="Pemasukan"
+                value={formatRupiah(totals.income)}
+                delta={delta(totals.income, previousTotals?.income, true)}
+              />
+              <StatTile
+                label="Pengeluaran"
+                value={formatRupiah(totals.expense)}
+                delta={delta(totals.expense, previousTotals?.expense, false)}
+              />
+              <StatTile label="Selisih" value={formatSignedRupiah(totals.net)} />
+              <StatTile
+                label="Pengeluaran per hari"
+                value={daysSoFar ? formatRupiah(Math.round(totals.expense / daysSoFar)) : '—'}
+              />
+            </section>
 
-          <section className={`mx-4 mt-4 p-4 ${cardClass}`} aria-labelledby="trend-title">
-            <h2 id="trend-title" className="mb-3 font-semibold">
-              Tren {TREND_MONTHS} bulan
-            </h2>
-            {report.data ? (
-              <div className={report.isPlaceholderData ? 'opacity-60' : ''}>
-                <MonthlyTrendChart data={report.data} selected={month} onSelect={setMonth} />
-              </div>
-            ) : report.isError ? (
-              <LoadError error={report.error} onRetry={() => report.refetch()} />
-            ) : (
-              <div className="h-64 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
-            )}
-          </section>
+            <section className={`mx-4 mt-4 p-4 ${cardClass}`} aria-labelledby="trend-title">
+              <h2 id="trend-title" className="mb-3 font-semibold">
+                Tren {TREND_MONTHS} bulan
+              </h2>
+              {report.data ? (
+                <div className={report.isPlaceholderData ? 'opacity-60' : ''}>
+                  <MonthlyTrendChart data={report.data} selected={month} onSelect={setMonth} />
+                </div>
+              ) : report.isError ? (
+                <LoadError error={report.error} onRetry={() => report.refetch()} />
+              ) : (
+                <div className="h-64 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+              )}
+            </section>
+          </div>
 
-          <section className={`mx-4 mt-4 p-4 ${cardClass}`} aria-labelledby="category-title">
+          <section
+            className={`mx-4 mt-4 p-4 xl:mt-3 ${cardClass}`}
+            aria-labelledby="category-title"
+          >
             <h2 id="category-title" className="mb-3 font-semibold">
               Per kategori
             </h2>

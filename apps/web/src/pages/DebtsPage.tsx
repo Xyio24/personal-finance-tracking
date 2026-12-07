@@ -16,7 +16,13 @@ import { ListSkeleton, LoadError } from '../components/QueryState'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { Sheet } from '../components/Sheet'
 import { HeaderIconButton } from '../components/SubPageHeader'
-import { cardClass, primaryButtonClass } from '../components/ui'
+import {
+  cardClass,
+  columnsClass,
+  primaryButtonClass,
+  rightColumnClass,
+  stickyColumnClass,
+} from '../components/ui'
 import { formatDate, formatSignedRupiah, todayKey } from '../lib/format'
 import { useChoiceParam } from '../lib/navigation'
 import { useAccounts, useDebts } from '../lib/queries'
@@ -75,88 +81,92 @@ export function DebtsPage() {
       ) : !debts.data ? (
         <ListSkeleton rows={3} />
       ) : (
-        <>
-          <section className={`mx-4 p-4 ${cardClass}`} aria-label="Ringkasan hutang dan piutang">
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="min-w-0">
-                <dt className="text-xs text-slate-500 dark:text-slate-400">
-                  Piutang (orang ke kamu)
-                </dt>
-                <dd className="truncate text-lg font-semibold">
-                  {formatRupiah(totals.receivable)}
-                </dd>
+        <div className={columnsClass}>
+          <div className={stickyColumnClass}>
+            <section className={`mx-4 p-4 ${cardClass}`} aria-label="Ringkasan hutang dan piutang">
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">
+                    Piutang (orang ke kamu)
+                  </dt>
+                  <dd className="truncate text-lg font-semibold">
+                    {formatRupiah(totals.receivable)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">
+                    Hutang (kamu ke orang)
+                  </dt>
+                  <dd className="truncate text-lg font-semibold">{formatRupiah(totals.payable)}</dd>
+                </div>
+              </dl>
+              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+                <span className="text-slate-500 dark:text-slate-400">Selisih</span>
+                <span className="font-semibold tabular-nums">{formatSignedRupiah(totals.net)}</span>
               </div>
-              <div className="min-w-0">
-                <dt className="text-xs text-slate-500 dark:text-slate-400">
-                  Hutang (kamu ke orang)
-                </dt>
-                <dd className="truncate text-lg font-semibold">{formatRupiah(totals.payable)}</dd>
-              </div>
-            </dl>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
-              <span className="text-slate-500 dark:text-slate-400">Selisih</span>
-              <span className="font-semibold tabular-nums">{formatSignedRupiah(totals.net)}</span>
-            </div>
-            {(overdue > 0 || dueSoon > 0) && (
-              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-                {[
-                  overdue > 0 && `${overdue} lewat jatuh tempo`,
-                  dueSoon > 0 && `${dueSoon} jatuh tempo dalam 7 hari`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            )}
-          </section>
+              {(overdue > 0 || dueSoon > 0) && (
+                <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                  {[
+                    overdue > 0 && `${overdue} lewat jatuh tempo`,
+                    dueSoon > 0 && `${dueSoon} jatuh tempo dalam 7 hari`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
+            </section>
 
-          <div className="mx-4 mt-4">
-            <SegmentedControl
-              label="Jenis"
-              value={side}
-              options={[
-                { value: 'payable', label: `Hutang (${count('payable')})` },
-                { value: 'receivable', label: `Piutang (${count('receivable')})` },
-              ]}
-              onChange={setSide}
-            />
+            <div className="mx-4 mt-4">
+              <SegmentedControl
+                label="Jenis"
+                value={side}
+                options={[
+                  { value: 'payable', label: `Hutang (${count('payable')})` },
+                  { value: 'receivable', label: `Piutang (${count('receivable')})` },
+                ]}
+                onChange={setSide}
+              />
+            </div>
           </div>
 
-          {open.length === 0 ? (
-            <div
-              className={`mx-4 mt-4 flex flex-col items-center px-6 py-8 text-center ${cardClass}`}
-            >
-              <HandCoins className="size-10 text-slate-300 dark:text-slate-600" aria-hidden />
-              <p className="mt-3 font-medium">
-                {side === 'payable'
-                  ? 'Tidak ada hutang yang berjalan'
-                  : 'Tidak ada piutang yang berjalan'}
-              </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {side === 'payable'
-                  ? 'Catat kalau kamu meminjam uang atau memakai paylater.'
-                  : 'Catat kalau ada yang meminjam uangmu.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setCreating(true)}
-                className={`${primaryButtonClass} mt-5 w-auto px-6`}
+          <div className={rightColumnClass}>
+            {open.length === 0 ? (
+              <div
+                className={`mx-4 mt-4 flex flex-col items-center px-6 py-8 text-center ${cardClass}`}
               >
-                Catat {side === 'payable' ? 'hutang' : 'piutang'}
-              </button>
-            </div>
-          ) : (
-            <DebtList items={open} today={today} />
-          )}
+                <HandCoins className="size-10 text-slate-300 dark:text-slate-600" aria-hidden />
+                <p className="mt-3 font-medium">
+                  {side === 'payable'
+                    ? 'Tidak ada hutang yang berjalan'
+                    : 'Tidak ada piutang yang berjalan'}
+                </p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {side === 'payable'
+                    ? 'Catat kalau kamu meminjam uang atau memakai paylater.'
+                    : 'Catat kalau ada yang meminjam uangmu.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCreating(true)}
+                  className={`${primaryButtonClass} mt-5 w-auto px-6`}
+                >
+                  Catat {side === 'payable' ? 'hutang' : 'piutang'}
+                </button>
+              </div>
+            ) : (
+              <DebtList items={open} today={today} />
+            )}
 
-          {closed.length > 0 && (
-            <details className="mt-6">
-              <summary className="mx-4 cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
-                Selesai ({closed.length})
-              </summary>
-              <DebtList items={closed} today={today} />
-            </details>
-          )}
-        </>
+            {closed.length > 0 && (
+              <details className="mt-6">
+                <summary className="mx-4 cursor-pointer text-sm font-medium text-slate-500 dark:text-slate-400">
+                  Selesai ({closed.length})
+                </summary>
+                <DebtList items={closed} today={today} />
+              </details>
+            )}
+          </div>
+        </div>
       )}
 
       <Sheet open={creating} onClose={() => setCreating(false)} title="Catat hutang atau piutang">
@@ -191,7 +201,7 @@ function DebtList({
           <li key={debt.id}>
             <Link
               to={`/hutang/${debt.id}`}
-              className={`block p-4 transition active:scale-[0.98] active:bg-slate-100 motion-reduce:active:scale-100 dark:active:bg-slate-800 ${cardClass}`}
+              className={`block p-4 transition active:scale-[0.98] hover:bg-slate-50 active:bg-slate-100 motion-reduce:active:scale-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800 ${cardClass}`}
             >
               <span className="flex items-center gap-3">
                 <PersonAvatar debt={debt} />

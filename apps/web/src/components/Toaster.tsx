@@ -2,8 +2,9 @@ import { CircleCheck, Info } from 'lucide-react'
 import { dismissToast, pauseToast, resumeToast, useToast } from '../lib/toast'
 
 /**
- * Where toasts appear: above the bottom navigation and the form's save bar. Always mounted, so
- * screen readers hear every new message (aria-live).
+ * Where toasts appear: above the bottom navigation and the form's save bar (on desktop, centered
+ * on the page beside the sidebar). Always mounted, so screen readers hear every new message
+ * (aria-live).
  */
 export function Toaster() {
   const toast = useToast()
@@ -11,7 +12,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-50 flex justify-center px-4 lg:pl-[16.5rem]"
     >
       {toast && (
         // biome-ignore lint/a11y/noStaticElementInteractions: these handlers only hold the timer while a finger or focus is on the toast; the action itself is a button
@@ -43,7 +44,7 @@ export function Toaster() {
                 dismissToast()
                 run?.()
               }}
-              className="shrink-0 rounded-full px-3 py-1.5 font-semibold text-emerald-700 active:bg-slate-900/5 dark:text-emerald-300 dark:active:bg-white/10"
+              className="shrink-0 rounded-full px-3 py-1.5 font-semibold text-emerald-700 hover:bg-slate-900/[0.03] active:bg-slate-900/5 dark:text-emerald-300 dark:hover:bg-white/[0.06] dark:active:bg-white/10"
             >
               {toast.action.label}
             </button>

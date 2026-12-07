@@ -17,7 +17,13 @@ import { DebtStatusPill, debtTitle, PersonAvatar, writeOffLabel } from '../compo
 import { ListSkeleton, LoadError } from '../components/QueryState'
 import { Sheet } from '../components/Sheet'
 import { HeaderIconButton, SubPageHeader } from '../components/SubPageHeader'
-import { cardClass, primaryButtonClass, secondaryButtonClass } from '../components/ui'
+import {
+  cardClass,
+  columnsClass,
+  primaryButtonClass,
+  rightColumnClass,
+  secondaryButtonClass,
+} from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import { formatDate, formatDayHeading, formatShare, todayKey } from '../lib/format'
 import { useGoBack } from '../lib/navigation'
@@ -120,179 +126,186 @@ export function DebtDetailPage() {
         }
       />
 
-      <section className={`mx-4 p-5 ${cardClass}`} aria-label="Ringkasan">
-        <div className="flex items-start justify-between gap-3">
-          <PersonAvatar debt={debt} size="lg" />
-          <DebtStatusPill debt={debt} status={status} today={today} />
-        </div>
-        <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{debtTitle(debt)}</p>
-        <p className="text-3xl font-bold">{formatRupiah(debt.remaining)}</p>
-        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-          sisa dari {formatRupiah(debt.amount)}
-          {debt.paid > 0 && ` · ${formatShare(ratio)} dibayar`}
-        </p>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950"
-          role="progressbar"
-          aria-label="Sudah dibayar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(ratio * 100)}
-        >
-          <div
-            className="h-full rounded-full bg-emerald-500"
-            style={{ width: `${ratio * 100}%` }}
-          />
-        </div>
-
-        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-          <Stat label="Sudah dibayar" value={formatRupiah(debt.paid)} />
-          <Stat
-            label={payable ? 'Dipinjam' : 'Dipinjamkan'}
-            value={formatDate(debt.date)}
-            hint={walletName(debt.accountId)}
-          />
-          {debt.dueDate && daysLeft !== null && (
-            <Stat
-              label="Jatuh tempo"
-              value={formatDate(debt.dueDate)}
-              hint={
-                debt.remaining === 0
-                  ? undefined
-                  : daysLeft < 0
-                    ? `Lewat ${-daysLeft} hari`
-                    : daysLeft === 0
-                      ? 'Hari ini'
-                      : `${daysLeft} hari lagi`
-              }
-            />
-          )}
-          {debt.note && <Stat label="Catatan" value={debt.note} />}
-        </dl>
-      </section>
-
-      {debt.writtenOff ? (
-        <div className={`mx-4 mt-4 p-4 text-sm ${cardClass}`}>
-          <p className="text-slate-600 dark:text-slate-300">
-            {payable
-              ? 'Sisa hutang ini dianggap lunas tanpa uang berpindah.'
-              : 'Sisa piutang ini sudah diikhlaskan.'}
-          </p>
-          {update.error && !writingOff && (
-            <p role="alert" className="mt-2 text-rose-600 dark:text-rose-400">
-              {errorMessage(update.error)}
+      {/* Desktop: the summary and actions on the left, the history on the right. */}
+      <div className={columnsClass}>
+        <div>
+          <section className={`mx-4 p-5 ${cardClass}`} aria-label="Ringkasan">
+            <div className="flex items-start justify-between gap-3">
+              <PersonAvatar debt={debt} size="lg" />
+              <DebtStatusPill debt={debt} status={status} today={today} />
+            </div>
+            <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{debtTitle(debt)}</p>
+            <p className="text-3xl font-bold">{formatRupiah(debt.remaining)}</p>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              sisa dari {formatRupiah(debt.amount)}
+              {debt.paid > 0 && ` · ${formatShare(ratio)} dibayar`}
             </p>
-          )}
-          <button
-            type="button"
-            disabled={update.isPending}
-            onClick={() => update.mutate({ id: debt.id, writtenOff: false })}
-            className={`${secondaryButtonClass} mt-3`}
-          >
-            <Undo2 className="size-4" aria-hidden />
-            Batalkan
-          </button>
-        </div>
-      ) : debt.remaining > 0 ? (
-        <div className="mx-4 mt-4 grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => setPaying(true)} className={primaryButtonClass}>
-            {payable ? (
-              <ArrowUpRight className="size-5" aria-hidden />
-            ) : (
-              <ArrowDownLeft className="size-5" aria-hidden />
-            )}
-            {payable ? 'Bayar' : 'Terima'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setWritingOff(true)}
-            className={secondaryButtonClass}
-          >
-            <HeartHandshake className="size-4" aria-hidden />
-            {writeOffLabel(debt)}
-          </button>
-        </div>
-      ) : (
-        <p className="mx-4 mt-4 text-center text-sm text-emerald-700 dark:text-emerald-400">
-          Lunas 🎉
-        </p>
-      )}
-
-      <section className="mt-6" aria-labelledby="debt-history">
-        <h2 id="debt-history" className="mx-4 mb-2 font-semibold">
-          Riwayat
-        </h2>
-        {history.isError ? (
-          <LoadError error={history.error} onRetry={() => history.refetch()} />
-        ) : !history.data ? (
-          <ListSkeleton rows={2} />
-        ) : history.data.length === 0 ? (
-          <p
-            className={`mx-4 p-5 text-center text-sm text-slate-500 dark:text-slate-400 ${cardClass}`}
-          >
-            Belum ada pembayaran
-            {debt.accountId ? '' : ', dan tidak ada uang yang berpindah saat dicatat'}.
-          </p>
-        ) : (
-          <>
-            <p className="mx-4 -mt-1 mb-2 text-xs text-slate-500 dark:text-slate-400">
-              Ketuk catatan untuk mengubah atau menghapusnya.
-            </p>
-            <ul
-              className={`mx-4 divide-y divide-slate-100 overflow-hidden dark:divide-slate-800 ${cardClass}`}
+            <div
+              className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950"
+              role="progressbar"
+              aria-label="Sudah dibayar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(ratio * 100)}
             >
-              {history.data.map((t) => {
-                const opening = isOpening(t)
-                const into = t.type === 'debt_borrow' || t.type === 'debt_collect'
-                const title = opening ? (payable ? 'Dipinjam' : 'Dipinjamkan') : 'Pembayaran'
-                const detail = [
-                  formatDayHeading(t.date),
-                  `${into ? 'masuk ke' : 'dari'} ${walletName(t.accountId)}`,
-                  t.note,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-                return (
-                  <li key={t.id}>
-                    {/* The opening move belongs to the debt itself, so it opens the debt's form. */}
-                    <button
-                      type="button"
-                      onClick={() => (opening ? setEditing(true) : setEditingPayment(t))}
-                      aria-label={`${opening ? 'Ubah catatan' : 'Ubah pembayaran'} ${formatRupiah(t.amount)}, ${formatDate(t.date)}`}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800"
-                    >
-                      <span
-                        aria-hidden
-                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                          into
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
-                            : 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'
-                        }`}
-                      >
-                        {into ? (
-                          <ArrowDownLeft className="size-5" />
-                        ) : (
-                          <ArrowUpRight className="size-5" />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{title}</span>
-                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                          {detail}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">
-                        {formatRupiah(t.amount)}
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </>
-        )}
-      </section>
+              <div
+                className="h-full rounded-full bg-emerald-500"
+                style={{ width: `${ratio * 100}%` }}
+              />
+            </div>
+
+            <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <Stat label="Sudah dibayar" value={formatRupiah(debt.paid)} />
+              <Stat
+                label={payable ? 'Dipinjam' : 'Dipinjamkan'}
+                value={formatDate(debt.date)}
+                hint={walletName(debt.accountId)}
+              />
+              {debt.dueDate && daysLeft !== null && (
+                <Stat
+                  label="Jatuh tempo"
+                  value={formatDate(debt.dueDate)}
+                  hint={
+                    debt.remaining === 0
+                      ? undefined
+                      : daysLeft < 0
+                        ? `Lewat ${-daysLeft} hari`
+                        : daysLeft === 0
+                          ? 'Hari ini'
+                          : `${daysLeft} hari lagi`
+                  }
+                />
+              )}
+              {debt.note && <Stat label="Catatan" value={debt.note} />}
+            </dl>
+          </section>
+
+          {debt.writtenOff ? (
+            <div className={`mx-4 mt-4 p-4 text-sm ${cardClass}`}>
+              <p className="text-slate-600 dark:text-slate-300">
+                {payable
+                  ? 'Sisa hutang ini dianggap lunas tanpa uang berpindah.'
+                  : 'Sisa piutang ini sudah diikhlaskan.'}
+              </p>
+              {update.error && !writingOff && (
+                <p role="alert" className="mt-2 text-rose-600 dark:text-rose-400">
+                  {errorMessage(update.error)}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={update.isPending}
+                onClick={() => update.mutate({ id: debt.id, writtenOff: false })}
+                className={`${secondaryButtonClass} mt-3`}
+              >
+                <Undo2 className="size-4" aria-hidden />
+                Batalkan
+              </button>
+            </div>
+          ) : debt.remaining > 0 ? (
+            <div className="mx-4 mt-4 grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setPaying(true)} className={primaryButtonClass}>
+                {payable ? (
+                  <ArrowUpRight className="size-5" aria-hidden />
+                ) : (
+                  <ArrowDownLeft className="size-5" aria-hidden />
+                )}
+                {payable ? 'Bayar' : 'Terima'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWritingOff(true)}
+                className={secondaryButtonClass}
+              >
+                <HeartHandshake className="size-4" aria-hidden />
+                {writeOffLabel(debt)}
+              </button>
+            </div>
+          ) : (
+            <p className="mx-4 mt-4 text-center text-sm text-emerald-700 dark:text-emerald-400">
+              Lunas 🎉
+            </p>
+          )}
+        </div>
+
+        <div className={rightColumnClass}>
+          <section className="mt-6" aria-labelledby="debt-history">
+            <h2 id="debt-history" className="mx-4 mb-2 font-semibold">
+              Riwayat
+            </h2>
+            {history.isError ? (
+              <LoadError error={history.error} onRetry={() => history.refetch()} />
+            ) : !history.data ? (
+              <ListSkeleton rows={2} />
+            ) : history.data.length === 0 ? (
+              <p
+                className={`mx-4 p-5 text-center text-sm text-slate-500 dark:text-slate-400 ${cardClass}`}
+              >
+                Belum ada pembayaran
+                {debt.accountId ? '' : ', dan tidak ada uang yang berpindah saat dicatat'}.
+              </p>
+            ) : (
+              <>
+                <p className="mx-4 -mt-1 mb-2 text-xs text-slate-500 dark:text-slate-400">
+                  Ketuk catatan untuk mengubah atau menghapusnya.
+                </p>
+                <ul
+                  className={`mx-4 divide-y divide-slate-100 overflow-hidden dark:divide-slate-800 ${cardClass}`}
+                >
+                  {history.data.map((t) => {
+                    const opening = isOpening(t)
+                    const into = t.type === 'debt_borrow' || t.type === 'debt_collect'
+                    const title = opening ? (payable ? 'Dipinjam' : 'Dipinjamkan') : 'Pembayaran'
+                    const detail = [
+                      formatDayHeading(t.date),
+                      `${into ? 'masuk ke' : 'dari'} ${walletName(t.accountId)}`,
+                      t.note,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                    return (
+                      <li key={t.id}>
+                        {/* The opening move belongs to the debt itself, so it opens the debt's form. */}
+                        <button
+                          type="button"
+                          onClick={() => (opening ? setEditing(true) : setEditingPayment(t))}
+                          aria-label={`${opening ? 'Ubah catatan' : 'Ubah pembayaran'} ${formatRupiah(t.amount)}, ${formatDate(t.date)}`}
+                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800"
+                        >
+                          <span
+                            aria-hidden
+                            className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                              into
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'
+                            }`}
+                          >
+                            {into ? (
+                              <ArrowDownLeft className="size-5" />
+                            ) : (
+                              <ArrowUpRight className="size-5" />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium">{title}</span>
+                            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                              {detail}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums">
+                            {formatRupiah(t.amount)}
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-slate-400" aria-hidden />
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
 
       <Sheet
         open={paying}

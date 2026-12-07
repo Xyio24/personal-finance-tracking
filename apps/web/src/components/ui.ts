@@ -27,5 +27,25 @@ export const chipClass = (selected: boolean) =>
   `flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
     selected
       ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-400/10 dark:text-emerald-300'
-      : 'border-slate-900/10 bg-white/70 text-slate-600 active:bg-slate-900/5 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+      : 'border-slate-900/10 bg-white/70 text-slate-600 hover:bg-slate-900/[0.03] active:bg-slate-900/5 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
   }`
+
+/*
+ * Desktop page layout. Pages are one column of sections on phones; from xl, wide pages put them
+ * in two columns: a summary on the left (sticky on pages with a short one) and the list or
+ * details on the right. Wrapping sections in the two column divs keeps the phone order as is.
+ * Sections keep their own mx-4, which also makes the gutter between the columns.
+ */
+export const columnsClass =
+  'xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start xl:gap-x-2'
+/**
+ * A short left column that stays in view while the list on the right scrolls. Only under a
+ * PageHeader, which scrolls away: under a sticky SubPageHeader it would sit in the header's
+ * fade for good.
+ */
+export const stickyColumnClass = 'xl:sticky xl:top-4'
+
+/** The right column: its first section loses its top margin, level with the left column. */
+export const rightColumnClass = 'xl:[&>:first-child]:mt-0'
+/** Pages of settings and forms: a comfortable reading width on desktop. */
+export const narrowPageClass = 'lg:mx-auto lg:max-w-2xl'

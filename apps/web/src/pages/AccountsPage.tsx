@@ -13,6 +13,7 @@ import {
   dangerButtonClass,
   inputClass,
   labelClass,
+  narrowPageClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../components/ui'
@@ -38,7 +39,7 @@ export function AccountsPage() {
   const total = accounts?.reduce((sum, a) => sum + a.balance, 0) ?? 0
 
   return (
-    <>
+    <div className={narrowPageClass}>
       <SubPageHeader
         title="Dompet"
         backTo="/pengaturan"
@@ -98,7 +99,7 @@ export function AccountsPage() {
           />
         )}
       </Sheet>
-    </>
+    </div>
   )
 }
 
@@ -119,7 +120,7 @@ function AccountList({
           <button
             type="button"
             onClick={() => onSelect(account)}
-            className="flex w-full items-center gap-3 p-4 text-left transition-colors active:bg-slate-100 dark:active:bg-slate-800"
+            className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800"
           >
             <AccountBadge type={account.type} />
             <span className="min-w-0 flex-1">

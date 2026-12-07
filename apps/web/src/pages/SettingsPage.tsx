@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { PageHeader } from '../components/PageHeader'
+import { narrowPageClass } from '../components/ui'
 import { useCurrentUser, useLogout } from '../lib/auth'
 import { isDemo } from '../lib/demo'
 import { downloadDemoExport, EXPORT_URL } from '../lib/export'
@@ -22,7 +23,7 @@ import { isIos, isStandalone, useInstallPrompt } from '../lib/pwa'
 const listClass =
   'mx-4 divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white dark:divide-slate-800 dark:bg-slate-900'
 const rowClass = 'flex w-full items-center gap-3 px-4 py-3 text-left'
-const pressableClass = `${rowClass} transition-colors active:bg-slate-100 dark:active:bg-slate-800`
+const pressableClass = `${rowClass} transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800`
 
 export function SettingsPage() {
   const user = useCurrentUser()
@@ -30,7 +31,7 @@ export function SettingsPage() {
   const { canInstall, install } = useInstallPrompt()
 
   return (
-    <>
+    <div className={narrowPageClass}>
       <PageHeader title="Pengaturan" />
 
       <section className="mx-4 flex items-center gap-4 rounded-2xl bg-white p-4 dark:bg-slate-900">
@@ -108,7 +109,7 @@ export function SettingsPage() {
         type="button"
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
-        className="mx-4 mt-6 flex h-12 w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-2xl bg-white font-medium text-rose-600 active:bg-rose-50 disabled:opacity-60 dark:bg-slate-900 dark:text-rose-400 dark:active:bg-rose-950"
+        className="mx-4 mt-6 flex h-12 w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-2xl bg-white font-medium text-rose-600 hover:bg-rose-50/60 active:bg-rose-50 disabled:opacity-60 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/50 dark:active:bg-rose-950"
       >
         {logout.isPending ? (
           <LoaderCircle className="size-5 animate-spin" aria-hidden />
@@ -117,7 +118,7 @@ export function SettingsPage() {
         )}
         Keluar
       </button>
-    </>
+    </div>
   )
 }
 

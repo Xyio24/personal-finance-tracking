@@ -43,7 +43,10 @@ function TabLink({ to, label, icon: Icon, end }: Tab) {
   )
 }
 
-/** The floating glass tab bar; the current tab sits under a liquid glass pill (useLiquidPill). */
+/**
+ * The floating glass tab bar, on phones and tablets (desktop has SideNav instead). The current
+ * tab sits under a liquid glass pill (useLiquidPill).
+ */
 export function BottomNav({ onQuickAdd }: { onQuickAdd: () => void }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -54,7 +57,7 @@ export function BottomNav({ onQuickAdd }: { onQuickAdd: () => void }) {
   return (
     <nav
       data-bottom-nav
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[calc(env(safe-area-inset-bottom)+0.625rem)]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] lg:hidden"
     >
       {/* Keeps the bar readable over a busy page scrolling under it. */}
       <div aria-hidden className="nav-scrim absolute inset-x-0 bottom-0 -top-6" />
