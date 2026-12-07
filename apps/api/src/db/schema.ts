@@ -153,6 +153,41 @@ export const debts = pgTable(
   ],
 )
 
+/**
+ * Assets ("aset"): goods worth money, such as a phone or a laptop. The purchase and the sale can
+ * each move money in a wallet (asset_buy / asset_sell transactions), or not.
+ */
+export const assets = pgTable(
+  'assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    icon: text('icon').notNull(),
+    color: text('color').notNull(),
+    /** What it would sell for now: the user's estimate. Counts in net worth while owned. */
+    value: rupiah('value').notNull(),
+    purchasePrice: rupiah('purchase_price'),
+    purchaseDate: date('purchase_date', { mode: 'string' }),
+    note: text('note'),
+    /** Sold or let go on this local date; null while still owned. */
+    releasedOn: date('released_on', { mode: 'string' }),
+    /** What it sold for; null when let go without money, or still owned. */
+    salePrice: rupiah('sale_price'),
+    ...timestamps,
+  },
+  (table) => [
+    index('assets_user_id_idx').on(table.userId),
+    check(
+      'assets_amounts',
+      sql`${table.value} >= 0 and (${table.purchasePrice} is null or ${table.purchasePrice} > 0)
+        and (${table.salePrice} is null or (${table.salePrice} > 0 and ${table.releasedOn} is not null))`,
+    ),
+  ],
+)
+
 export const transactions = pgTable(
   'transactions',
   {
@@ -177,6 +212,8 @@ export const transactions = pgTable(
     goalId: uuid('goal_id').references(() => savingsGoals.id),
     /** Debt openings and payments only. */
     debtId: uuid('debt_id').references(() => debts.id),
+    /** Asset purchases and sales only. */
+    assetId: uuid('asset_id').references(() => assets.id),
     /** Local calendar date chosen by the user (no time zone). */
     date: date('date', { mode: 'string' }).notNull(),
     note: text('note'),
@@ -189,6 +226,7 @@ export const transactions = pgTable(
     index('transactions_category_idx').on(table.categoryId),
     index('transactions_goal_idx').on(table.goalId),
     index('transactions_debt_idx').on(table.debtId),
+    index('transactions_asset_idx').on(table.assetId),
     check('transactions_amount_positive', sql`${table.amount} > 0`),
     // The database itself refuses half-filled rows, whatever the API does. The type is
     // compared as text: migrations run in one transaction, and a freshly added enum value
@@ -199,7 +237,13 @@ export const transactions = pgTable(
         or (${table.type}::text in ('income', 'expense') and ${table.categoryId} is not null and ${table.toAccountId} is null and ${table.goalId} is null and ${table.debtId} is null)
         or (${table.type}::text in ('saving_deposit', 'saving_withdrawal') and ${table.goalId} is not null and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.debtId} is null)
         or (${table.type}::text in ('debt_borrow', 'debt_lend', 'debt_repay', 'debt_collect') and ${table.debtId} is not null and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null)
-        or (${table.type}::text in ('adjustment_in', 'adjustment_out') and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null and ${table.debtId} is null)`,
+        or (${table.type}::text in ('adjustment_in', 'adjustment_out') and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null and ${table.debtId} is null)
+        or (${table.type}::text in ('asset_buy', 'asset_sell') and ${table.toAccountId} is null and ${table.categoryId} is null and ${table.goalId} is null and ${table.debtId} is null)`,
+    ),
+    // An asset is linked exactly when the row is an asset move.
+    check(
+      'transactions_asset_shape',
+      sql`(${table.type}::text in ('asset_buy', 'asset_sell')) = (${table.assetId} is not null)`,
     ),
   ],
 )
@@ -211,3 +255,4 @@ export type CategoryRow = typeof categories.$inferSelect
 export type TransactionRow = typeof transactions.$inferSelect
 export type SavingsGoalRow = typeof savingsGoals.$inferSelect
 export type DebtRow = typeof debts.$inferSelect
+export type AssetRow = typeof assets.$inferSelect

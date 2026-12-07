@@ -14,7 +14,9 @@ test('exports every transaction as a CSV file', async ({ page }) => {
   const bytes = await readFile(await download.path())
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
   const lines = bytes.toString('utf8').slice(1).trimEnd().split('\r\n')
-  expect(lines[0]).toBe('Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Catatan')
+  expect(lines[0]).toBe(
+    'Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Aset,Catatan',
+  )
   expect(lines.length).toBeGreaterThan(10)
 })
 

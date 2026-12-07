@@ -2,6 +2,10 @@ import {
   type Account,
   type AccountInput,
   type AccountUpdate,
+  type Asset,
+  type AssetInput,
+  type AssetRelease,
+  type AssetUpdate,
   type BalanceAdjustment,
   type Category,
   type CategoryInput,
@@ -43,6 +47,7 @@ export const queryKeys = {
   goalHistory: (goalId: string) => ['transactions', 'goal', goalId],
   debts: ['debts'],
   debtHistory: (debtId: string) => ['transactions', 'debt', debtId],
+  assets: ['assets'],
 } as const
 
 /** Query string without empty values. */
@@ -69,6 +74,10 @@ const savingsQuery = queryOptions({
   queryFn: () => api<SavingsGoal[]>('/savings'),
 })
 const debtsQuery = queryOptions({ queryKey: queryKeys.debts, queryFn: () => api<Debt[]>('/debts') })
+const assetsQuery = queryOptions({
+  queryKey: queryKeys.assets,
+  queryFn: () => api<Asset[]>('/assets'),
+})
 
 /** Everything Home shows, requested at startup alongside the session check. */
 export function prefetchStartupData() {
@@ -76,6 +85,7 @@ export function prefetchStartupData() {
   void queryClient.prefetchQuery(categoriesQuery)
   void queryClient.prefetchQuery(savingsQuery)
   void queryClient.prefetchQuery(debtsQuery)
+  void queryClient.prefetchQuery(assetsQuery)
   void queryClient.prefetchQuery(monthQuery(toMonthKey(new Date())))
 }
 
@@ -440,4 +450,47 @@ export async function setArchived(
 export async function setWrittenOff(id: string, writtenOff: boolean) {
   await api(`/debts/${id}`, jsonBody('PATCH', { writtenOff }))
   await queryClient.invalidateQueries({ queryKey: queryKeys.debts })
+}
+
+// Assets. Buying or selling one can move wallet money, so wallets and transaction lists are
+// refreshed along with them.
+
+const assetRefresh = [queryKeys.assets, queryKeys.accounts, queryKeys.transactions] as const
+
+export function useAssets() {
+  return useQuery(assetsQuery)
+}
+
+export const useCreateAsset = () =>
+  useRefreshingMutation(
+    (input: AssetInput) => api<Asset>('/assets', jsonBody('POST', input)),
+    assetRefresh,
+  )
+
+export const useUpdateAsset = () =>
+  useRefreshingMutation(
+    ({ id, ...patch }: AssetUpdate & { id: string }) =>
+      api<Asset>(`/assets/${id}`, jsonBody('PATCH', patch)),
+    assetRefresh,
+  )
+
+export function useDeleteAsset() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/assets/${id}`, { method: 'DELETE' }),
+    // Like goals: refresh without waiting so the caller can leave the deleted asset's page
+    // before it would re-render as "not found".
+    onSuccess: () => {
+      for (const queryKey of assetRefresh) void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+}
+
+/** Undo for a sale ("Jual / lepas") or its cancellation, and for "Perbarui nilai". */
+export async function patchAsset(
+  id: string,
+  patch: { release?: AssetRelease | null; value?: number },
+) {
+  await api(`/assets/${id}`, jsonBody('PATCH', patch))
+  await Promise.all(assetRefresh.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }

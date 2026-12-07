@@ -3,7 +3,7 @@ import { desc, eq } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { Hono } from 'hono'
 import { db } from '../db/client'
-import { accounts, categories, debts, savingsGoals, transactions } from '../db/schema'
+import { accounts, assets, categories, debts, savingsGoals, transactions } from '../db/schema'
 import { type AuthEnv, requireAuth } from '../middleware/auth'
 
 /** Downloads of the user's own data. */
@@ -25,6 +25,7 @@ exportRoutes.get('/transactions.csv', async (c) => {
       category: categories.name,
       goal: savingsGoals.name,
       person: debts.person,
+      asset: assets.name,
       note: transactions.note,
     })
     .from(transactions)
@@ -33,6 +34,7 @@ exportRoutes.get('/transactions.csv', async (c) => {
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(savingsGoals, eq(savingsGoals.id, transactions.goalId))
     .leftJoin(debts, eq(debts.id, transactions.debtId))
+    .leftJoin(assets, eq(assets.id, transactions.assetId))
     .where(eq(transactions.userId, c.get('user').id))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
 

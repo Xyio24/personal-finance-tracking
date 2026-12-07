@@ -5,6 +5,8 @@ import { OfflineNotice } from './components/OfflineNotice'
 import { RequireAuth } from './components/RequireAuth'
 import { Toaster } from './components/Toaster'
 import { AccountsPage } from './pages/AccountsPage'
+import { AssetDetailPage } from './pages/AssetDetailPage'
+import { AssetsPage } from './pages/AssetsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { DebtDetailPage } from './pages/DebtDetailPage'
 import { DebtsPage } from './pages/DebtsPage'
@@ -32,6 +34,8 @@ export function App() {
             <Route path="tabungan/:id" element={<GoalDetailPage />} />
             <Route path="hutang" element={<DebtsPage />} />
             <Route path="hutang/:id" element={<DebtDetailPage />} />
+            <Route path="aset" element={<AssetsPage />} />
+            <Route path="aset/:id" element={<AssetDetailPage />} />
             <Route path="pengaturan" element={<SettingsPage />} />
             <Route path="pengaturan/dompet" element={<AccountsPage />} />
             <Route path="pengaturan/kategori" element={<CategoriesPage />} />

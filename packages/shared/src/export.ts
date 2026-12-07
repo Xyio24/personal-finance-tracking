@@ -10,6 +10,7 @@ export type ExportRow = {
   category: string | null
   goal: string | null
   person: string | null
+  asset: string | null
   note: string | null
 }
 
@@ -25,6 +26,8 @@ export const EXPORT_TYPE_LABELS: Record<TransactionType, string> = {
   debt_collect: 'Terima piutang',
   adjustment_in: 'Koreksi saldo (tambah)',
   adjustment_out: 'Koreksi saldo (kurang)',
+  asset_buy: 'Beli aset',
+  asset_sell: 'Jual aset',
 }
 
 const HEADER = [
@@ -36,6 +39,7 @@ const HEADER = [
   'Kategori',
   'Tabungan',
   'Orang',
+  'Aset',
   'Catatan',
 ]
 
@@ -66,6 +70,7 @@ export function transactionsToCsv(rows: readonly ExportRow[]): string {
       row.category,
       row.goal,
       row.person,
+      row.asset,
       row.note,
     ]),
   ]

@@ -4,6 +4,7 @@ import {
   HandCoins,
   House,
   type LucideIcon,
+  Package,
   PiggyBank,
   Plus,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ const items: Item[] = [
   { to: '/laporan', label: 'Laporan', icon: ChartPie },
   { to: '/tabungan', label: 'Tabungan', icon: PiggyBank },
   { to: '/hutang', label: 'Hutang & Piutang', icon: HandCoins },
+  { to: '/aset', label: 'Aset', icon: Package },
 ]
 
 /** The current item rests in the same faint pill as the tab bar's resting glass pill. */

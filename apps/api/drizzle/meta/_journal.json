@@ -36,6 +36,13 @@
       "when": 1796635732169,
       "tag": "0004_balance_adjustments",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796637870375,
+      "tag": "0005_assets",
+      "breakpoints": true
     }
   ]
 }

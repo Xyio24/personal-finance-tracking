@@ -32,6 +32,7 @@ import { formatDayHeading, formatMonth, formatSignedRupiah } from '../lib/format
 import { useMonthParam } from '../lib/navigation'
 import {
   useAccounts,
+  useAssets,
   useCategories,
   useDebts,
   useMonthTransactions,
@@ -103,7 +104,8 @@ export function TransactionsPage() {
   const categories = useCategories()
   const goals = useSavingsGoals()
   const debts = useDebts()
-  const lookups = useLookups(accounts.data, categories.data, goals.data, debts.data)
+  const assets = useAssets()
+  const lookups = useLookups(accounts.data, categories.data, goals.data, debts.data, assets.data)
 
   const source = searching ? search : monthList
   const list = searching ? search.data : monthList.data?.filter((t) => matchesFilters(t, filters))

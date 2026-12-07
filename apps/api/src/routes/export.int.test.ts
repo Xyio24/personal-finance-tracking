@@ -81,11 +81,11 @@ describe('CSV export', () => {
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const csv = new TextDecoder().decode(bytes)
     expect(csv.trimEnd().split('\r\n')).toEqual([
-      'Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Catatan',
-      '2026-11-06,Pinjamkan,500000,BCA,,,,Budi,',
-      `2026-11-05,Isi tabungan,1000000,BCA,,,Liburan,,'=1+1`,
-      '2026-11-04,Transfer,200000,BCA,GoPay,,,,',
-      '2026-11-03,Pengeluaran,38000,BCA,,Makan & Minum,,,"Nasi ""padang"", es teh"',
+      'Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Aset,Catatan',
+      '2026-11-06,Pinjamkan,500000,BCA,,,,Budi,,',
+      `2026-11-05,Isi tabungan,1000000,BCA,,,Liburan,,,'=1+1`,
+      '2026-11-04,Transfer,200000,BCA,GoPay,,,,,',
+      '2026-11-03,Pengeluaran,38000,BCA,,Makan & Minum,,,,"Nasi ""padang"", es teh"',
     ])
     expect(csv).not.toContain('Rahasia')
   })

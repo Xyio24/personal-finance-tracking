@@ -1,9 +1,11 @@
 import {
   type Account,
+  type Asset,
   type Category,
   type Debt,
   formatRupiah,
   isAdjustmentType,
+  isAssetType,
   isDebtType,
   type SavingsGoal,
   type Transaction,
@@ -19,6 +21,7 @@ export type Lookups = {
   categories: Map<string, Category>
   goals: Map<string, SavingsGoal>
   debts: Map<string, Debt>
+  assets: Map<string, Asset>
 }
 
 /** Id -> item maps so rows can show names without extra requests. */
@@ -27,6 +30,7 @@ export function useLookups(
   categories: Category[] | undefined,
   goals?: SavingsGoal[] | undefined,
   debts?: Debt[] | undefined,
+  assets?: Asset[] | undefined,
 ) {
   return useMemo<Lookups>(
     () => ({
@@ -34,8 +38,9 @@ export function useLookups(
       categories: new Map((categories ?? []).map((c) => [c.id, c])),
       goals: new Map((goals ?? []).map((g) => [g.id, g])),
       debts: new Map((debts ?? []).map((d) => [d.id, d])),
+      assets: new Map((assets ?? []).map((a) => [a.id, a])),
     }),
-    [accounts, categories, goals, debts],
+    [accounts, categories, goals, debts, assets],
   )
 }
 
@@ -57,7 +62,7 @@ export function TransactionRow({
   let badge: React.ReactNode
   let title: string
   let detail: string
-  // Savings and debt moves are managed on their own pages; everything else opens the edit form.
+  // Savings, debt and asset moves are managed on their own pages; the rest opens the edit form.
   let href = `/transaksi/${t.id}`
 
   if (t.type === 'transfer') {
@@ -85,6 +90,14 @@ export function TransactionRow({
     title = person ? `${label} ${into ? 'dari' : 'ke'} ${person}` : label
     detail = withNote(into ? `ke ${account}` : `dari ${account}`)
     href = `/hutang/${t.debtId}`
+  } else if (isAssetType(t.type)) {
+    const asset = lookups.assets.get(t.assetId ?? '')
+    const name = asset?.name ?? 'aset'
+    const bought = t.type === 'asset_buy'
+    badge = <CategoryBadge icon={asset?.icon ?? 'package'} color={asset?.color ?? 'slate'} />
+    title = bought ? `Beli ${name}` : `Jual ${name}`
+    detail = withNote(bought ? `dari ${account}` : `ke ${account}`)
+    href = `/aset/${t.assetId}`
   } else if (isAdjustmentType(t.type)) {
     badge = <AdjustmentBadge />
     title = 'Koreksi saldo'

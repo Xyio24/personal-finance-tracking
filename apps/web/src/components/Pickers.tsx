@@ -17,16 +17,19 @@ export function IconPicker({
   value,
   color,
   onChange,
+  icons = CATEGORY_ICONS,
 }: {
   value: CategoryIcon
   color: CategoryColor
   onChange: (icon: CategoryIcon) => void
+  /** Which icons to offer; all category icons by default. */
+  icons?: readonly CategoryIcon[]
 }) {
   return (
     <fieldset className="min-w-0">
       <legend className={labelClass}>Ikon</legend>
       <div className="grid grid-cols-6 gap-2">
-        {CATEGORY_ICONS.map((key) => {
+        {icons.map((key) => {
           const Icon = categoryIcons[key]
           const selected = key === value
           return (

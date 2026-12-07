@@ -1,11 +1,13 @@
 import {
   type Account,
+  type Asset,
   type Category,
   type Debt,
   debtStatus,
   goalProgress,
   type MonthlyTotal,
   monthsBetween,
+  ownedAssetsValue,
   type SavingsGoal,
   shiftMonth,
   type Transaction,
@@ -215,7 +217,7 @@ describe('demo export', () => {
     const lines = csv.replace(/^﻿/, '').trimEnd().split('\r\n')
     const all = await demoRequest<Transaction[]>('/transactions?q=a')
     expect(lines[0]).toBe(
-      'Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Catatan',
+      'Tanggal,Jenis,Jumlah,Dompet,Dompet tujuan,Kategori,Tabungan,Orang,Aset,Catatan',
     )
     expect(lines.length).toBeGreaterThan(all.length)
     expect(lines.some((line) => line.includes(',Terima piutang,') && line.includes(',Budi,'))).toBe(
@@ -372,5 +374,80 @@ describe('demo API balance adjustments', () => {
     await expect(
       post(`/accounts/${cash.id}/adjustments`, { balance: 5_000, mode: 'correction', date }),
     ).rejects.toSatisfy(refusedWith('no_difference'))
+  })
+})
+
+describe('demo API assets', () => {
+  const refusedWith = (code: string) => (e: unknown) => e instanceof ApiError && e.message === code
+  const balanceOf = async (id: string) =>
+    (await demoRequest<Account[]>('/accounts')).find((a) => a.id === id)?.balance
+  const patch = <T>(path: string, body: unknown) =>
+    demoRequest<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
+
+  it('starts with owned and sold assets', async () => {
+    const assets = await demoRequest<Asset[]>('/assets')
+    expect(assets.some((a) => a.release === null)).toBe(true)
+    expect(assets.some((a) => a.release?.accountId)).toBe(true)
+    expect(ownedAssetsValue(assets)).toBeGreaterThan(0)
+  })
+
+  it('buys from a wallet and sells into one, and the wallets follow', async () => {
+    const { cash, gopay } = await lookups()
+    const date = toDateKey(new Date())
+    const bought = await post<Asset>('/assets', {
+      name: 'Kamera',
+      icon: 'camera',
+      color: 'amber',
+      value: 400_000,
+      purchasePrice: 500_000,
+      purchaseDate: date,
+      accountId: cash.id,
+    })
+    expect(bought).toMatchObject({ accountId: cash.id, release: null })
+    expect(await balanceOf(cash.id)).toBe(cash.balance - 500_000)
+    const moves = (
+      await demoRequest<Transaction[]>(`/transactions?month=${date.slice(0, 7)}`)
+    ).filter((t) => t.assetId === bought.id)
+    expect(moves).toMatchObject([{ type: 'asset_buy', amount: 500_000, categoryId: null }])
+
+    // The move belongs to the asset: change it there, not on its own.
+    await expect(
+      demoRequest(`/transactions/${moves[0]?.id}`, { method: 'DELETE' }),
+    ).rejects.toSatisfy(refusedWith('managed_by_asset'))
+
+    const sold = await patch<Asset>(`/assets/${bought.id}`, {
+      release: { date, price: 350_000, accountId: gopay.id },
+    })
+    expect(sold.release).toEqual({ date, price: 350_000, accountId: gopay.id })
+    expect(await balanceOf(gopay.id)).toBe(gopay.balance + 350_000)
+
+    await patch(`/assets/${bought.id}`, { release: null })
+    expect(await balanceOf(gopay.id)).toBe(gopay.balance)
+
+    // Not paid from a wallet after all: the money goes back.
+    await patch(`/assets/${bought.id}`, { accountId: null })
+    expect(await balanceOf(cash.id)).toBe(cash.balance)
+    await patch(`/assets/${bought.id}`, { accountId: cash.id })
+    expect(await balanceOf(cash.id)).toBe(cash.balance - 500_000)
+
+    await demoRequest(`/assets/${bought.id}`, { method: 'DELETE' })
+    expect(await balanceOf(cash.id)).toBe(cash.balance)
+  })
+
+  it('needs a price and date for a purchase paid from a wallet', async () => {
+    const { cash } = await lookups()
+    const owned = await post<Asset>('/assets', {
+      name: 'Sepeda',
+      icon: 'bike',
+      color: 'emerald',
+      value: 1_000_000,
+      purchasePrice: null,
+      purchaseDate: null,
+      accountId: null,
+    })
+    await expect(patch(`/assets/${owned.id}`, { accountId: cash.id })).rejects.toSatisfy(
+      refusedWith('asset_purchase_missing'),
+    )
+    expect(await balanceOf(cash.id)).toBe(cash.balance)
   })
 })

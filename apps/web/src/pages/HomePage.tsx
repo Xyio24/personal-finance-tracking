@@ -1,5 +1,12 @@
-import { debtStatus, debtTotals, formatRupiah, summarize, toMonthKey } from '@finance/shared'
-import { PiggyBank } from 'lucide-react'
+import {
+  debtStatus,
+  debtTotals,
+  formatRupiah,
+  ownedAssetsValue,
+  summarize,
+  toMonthKey,
+} from '@finance/shared'
+import { Package, PiggyBank } from 'lucide-react'
 import { Fragment } from 'react'
 import { Link } from 'react-router'
 import { AccountBadge } from '../components/Badges'
@@ -13,6 +20,7 @@ import { useCurrentUser } from '../lib/auth'
 import { todayKey } from '../lib/format'
 import {
   useAccounts,
+  useAssets,
   useCategories,
   useDebts,
   useMonthTransactions,
@@ -39,20 +47,24 @@ export function HomePage() {
   const goals = useSavingsGoals()
   const debts = useDebts()
   const transactions = useMonthTransactions(month)
-  const lookups = useLookups(accounts.data, categories.data, goals.data, debts.data)
+  const assets = useAssets()
+  const lookups = useLookups(accounts.data, categories.data, goals.data, debts.data, assets.data)
 
   const walletTotal = accounts.data?.reduce((sum, a) => sum + a.balance, 0)
   const savingsTotal = goals.data?.reduce((sum, g) => sum + g.balance, 0)
   const owed = debts.data && debtTotals(debts.data)
+  const assetsTotal = assets.data && ownedAssetsValue(assets.data)
   // Money in savings left the wallets but is still yours; piutang is yours to collect and
-  // hutang is not yours to keep. Borrowing into a wallet therefore leaves this unchanged.
+  // hutang is not yours to keep. Borrowing into a wallet therefore leaves this unchanged, and
+  // buying something only turns money into an asset (until it loses value).
   const netWorth =
-    walletTotal === undefined || savingsTotal === undefined || !owed
+    walletTotal === undefined || savingsTotal === undefined || !owed || assetsTotal === undefined
       ? undefined
-      : walletTotal + savingsTotal + owed.net
+      : walletTotal + savingsTotal + owed.net + assetsTotal
   const worthParts = [
     `Dompet ${formatRupiah(walletTotal ?? 0)}`,
     `Tabungan ${formatRupiah(savingsTotal ?? 0)}`,
+    assetsTotal !== undefined && assetsTotal > 0 && `Aset ${formatRupiah(assetsTotal)}`,
     owed && owed.receivable > 0 && `Piutang ${formatRupiah(owed.receivable)}`,
     owed && owed.payable > 0 && `Hutang −${formatRupiah(owed.payable)}`,
   ].filter((part): part is string => Boolean(part))
@@ -198,6 +210,20 @@ export function HomePage() {
                     </p>
                     <p className="truncate font-semibold tabular-nums">
                       {formatRupiah(savingsTotal)}
+                    </p>
+                  </Link>
+                )}
+                {assetsTotal !== undefined && (
+                  <Link
+                    to="/aset"
+                    className={`w-36 shrink-0 p-3 transition active:scale-[0.98] lg:w-auto hover:bg-slate-50 active:bg-slate-100 motion-reduce:active:scale-100 dark:hover:bg-slate-800/50 dark:active:bg-slate-800 ${cardClass}`}
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300">
+                      <Package className="size-4" aria-hidden />
+                    </span>
+                    <p className="mt-2 truncate text-sm text-slate-500 dark:text-slate-400">Aset</p>
+                    <p className="truncate font-semibold tabular-nums">
+                      {formatRupiah(assetsTotal)}
                     </p>
                   </Link>
                 )}

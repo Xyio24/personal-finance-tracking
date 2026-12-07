@@ -4,6 +4,7 @@ import {
   type Category,
   formatRupiah,
   isAdjustmentType,
+  isAssetType,
   isDebtType,
   isSavingsType,
   type Transaction,
@@ -76,6 +77,10 @@ export function TransactionFormPage() {
   // Debt openings and payments are managed on the debt's page.
   if (transaction.data && isDebtType(transaction.data.type)) {
     return <Navigate to={`/hutang/${transaction.data.debtId}`} replace />
+  }
+  // An asset's purchase and sale are managed on the asset's page.
+  if (transaction.data && isAssetType(transaction.data.type)) {
+    return <Navigate to={`/aset/${transaction.data.assetId}`} replace />
   }
 
   const requested = params.get('type') as FormType | null

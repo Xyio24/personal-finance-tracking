@@ -1,4 +1,5 @@
 import {
+  isAssetType,
   monthRange,
   SEARCH_LIMIT,
   transactionInputSchema,
@@ -7,7 +8,7 @@ import {
 import { and, desc, eq, gte, ilike, lt, or, type SQL } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { db } from '../db/client'
-import { categories, debts, savingsGoals, transactions } from '../db/schema'
+import { assets, categories, debts, savingsGoals, transactions } from '../db/schema'
 import { toTransaction } from '../lib/dto'
 import { apiError, idParam, validate } from '../lib/validate'
 import { type AuthEnv, requireAuth } from '../middleware/auth'
@@ -55,6 +56,7 @@ transactionRoutes.get('/', validate('query', transactionListQuerySchema), async 
         ilike(categories.name, pattern),
         ilike(savingsGoals.name, pattern),
         ilike(debts.person, pattern),
+        ilike(assets.name, pattern),
       ),
     )
   }
@@ -65,6 +67,7 @@ transactionRoutes.get('/', validate('query', transactionListQuerySchema), async 
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .leftJoin(savingsGoals, eq(savingsGoals.id, transactions.goalId))
     .leftJoin(debts, eq(debts.id, transactions.debtId))
+    .leftJoin(assets, eq(assets.id, transactions.assetId))
     .where(and(...conditions))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
     // A month or a goal/debt history is complete; a free-text search returns the newest matches.
@@ -101,6 +104,7 @@ transactionRoutes.put('/:id', idParam, validate('json', transactionInputSchema),
   const existing = await findOwn(userId, id)
   if (!existing) return apiError(c, 'not_found', 404)
   if (isDebtOpening(existing)) return apiError(c, 'managed_by_debt', 400)
+  if (isAssetType(existing.type)) return apiError(c, 'managed_by_asset', 400)
 
   const problem = await checkReferences(userId, input, existing)
   if (problem) return apiError(c, problem, 400)
@@ -122,6 +126,7 @@ transactionRoutes.delete('/:id', idParam, async (c) => {
   const existing = await findOwn(userId, c.req.valid('param').id)
   if (!existing) return apiError(c, 'not_found', 404)
   if (isDebtOpening(existing)) return apiError(c, 'managed_by_debt', 400)
+  if (isAssetType(existing.type)) return apiError(c, 'managed_by_asset', 400)
   if (!(await keepsGoalPositive(existing))) return apiError(c, 'savings_already_used', 400)
 
   await db

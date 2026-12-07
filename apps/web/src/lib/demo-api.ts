@@ -1,7 +1,11 @@
 import {
   type Account,
+  type Asset,
+  type AssetType,
   accountInputSchema,
   accountUpdateSchema,
+  assetInputSchema,
+  assetUpdateSchema,
   balanceAdjustment,
   balanceAdjustmentSchema,
   type Category,
@@ -21,6 +25,8 @@ import {
   goalDelta,
   goalInputSchema,
   goalUpdateSchema,
+  isAssetType,
+  isPurchaseComplete,
   MAX_AMOUNT,
   type MonthlyTotal,
   matchesFilters,
@@ -52,11 +58,16 @@ type StoredAccount = Omit<Account, 'balance'>
 type StoredCategory = Category & { sortOrder: number; systemKey?: string }
 type StoredGoal = Omit<SavingsGoal, 'balance' | 'savedLast90Days'>
 type StoredDebt = Omit<Debt, 'paid' | 'remaining' | 'accountId'>
+/** The wallets of the purchase and sale live on their transactions, as on the server. */
+type StoredAsset = Omit<Asset, 'accountId' | 'release'> & {
+  release: { date: string; price: number | null } | null
+}
 type Store = {
   accounts: StoredAccount[]
   categories: StoredCategory[]
   goals: StoredGoal[]
   debts: StoredDebt[]
+  assets: StoredAsset[]
   transactions: Transaction[]
 }
 
@@ -107,6 +118,7 @@ function route(
   }
   if (resource === 'savings') return savingsRoute(db, method, id, query, body)
   if (resource === 'debts') return debtsRoute(db, method, id, query, body)
+  if (resource === 'assets') return assetsRoute(db, method, id, body)
   if (resource === 'export' && id === 'transactions.csv' && method === 'GET') return exportCsv(db)
   throw new ApiError(404, 'not_found')
 }
@@ -126,6 +138,7 @@ function exportCsv(db: Store): string {
       category: name(db.categories, t.categoryId),
       goal: name(db.goals, t.goalId),
       person: db.debts.find((d) => d.id === t.debtId)?.person ?? null,
+      asset: name(db.assets, t.assetId),
       note: t.note,
     }))
   return transactionsToCsv(rows)
@@ -184,6 +197,7 @@ function adjustBalance(db: Store, id: string | undefined, body: unknown): Transa
       move.type === 'income' || move.type === 'expense' ? unrecordedCategory(db, move.type) : null,
     goalId: null,
     debtId: null,
+    assetId: null,
     date,
     note: note || null,
     createdAt: now(),
@@ -269,6 +283,7 @@ function transactionsRoute(
           (t.note ?? '').toLowerCase().includes(needle) ||
           nameOf(db.categories, t.categoryId).includes(needle) ||
           nameOf(db.goals, t.goalId).includes(needle) ||
+          nameOf(db.assets, t.assetId).includes(needle) ||
           (db.debts.find((d) => d.id === t.debtId)?.person.toLowerCase() ?? '').includes(needle),
       )
     }
@@ -284,8 +299,10 @@ function transactionsRoute(
   }
   const existing = find(db.transactions, id)
   if (method === 'GET') return existing
-  // Like the server: a debt's opening move only changes through the debt itself.
+  // Like the server: a debt's opening move and an asset's purchase or sale only change through
+  // the debt or asset itself.
   const isOpening = existing.type === 'debt_borrow' || existing.type === 'debt_lend'
+  if (method !== 'GET' && isAssetType(existing.type)) throw new ApiError(400, 'managed_by_asset')
   if (method === 'PUT') {
     if (isOpening) throw new ApiError(400, 'managed_by_debt')
     const input = parse(transactionInputSchema, body)
@@ -337,6 +354,7 @@ function toValues(input: TransactionInput) {
     goalId:
       input.type === 'saving_deposit' || input.type === 'saving_withdrawal' ? input.goalId : null,
     debtId: input.type === 'debt_repay' || input.type === 'debt_collect' ? input.debtId : null,
+    assetId: null,
     date: input.date,
     note: input.note || null,
   }
@@ -491,10 +509,131 @@ function openingMove(debt: StoredDebt, accountId: string): Transaction {
     categoryId: null,
     goalId: null,
     debtId: debt.id,
+    assetId: null,
     date: debt.date,
     note: null,
     createdAt: now(),
   }
+}
+
+// Assets
+
+function assetsWithWallets(db: Store): Asset[] {
+  const walletOf = (assetId: string, type: AssetType) =>
+    db.transactions.find((t) => t.assetId === assetId && t.type === type)?.accountId ?? null
+  return db.assets.map((asset) => ({
+    ...asset,
+    accountId: walletOf(asset.id, 'asset_buy'),
+    release: asset.release && { ...asset.release, accountId: walletOf(asset.id, 'asset_sell') },
+  }))
+}
+
+/** Same as the server: an asset's purchase or sale move, removed (null), updated or created. */
+function syncAssetMove(
+  db: Store,
+  assetId: string,
+  type: AssetType,
+  move: { accountId: string; amount: number; date: string } | null,
+) {
+  const isMove = (t: Transaction) => t.assetId === assetId && t.type === type
+  const existing = db.transactions.find(isMove)
+  if (!move) db.transactions = db.transactions.filter((t) => !isMove(t))
+  else if (existing) Object.assign(existing, move)
+  else {
+    db.transactions.push({
+      ...move,
+      id: uuid(),
+      type,
+      toAccountId: null,
+      categoryId: null,
+      goalId: null,
+      debtId: null,
+      assetId,
+      note: null,
+      createdAt: now(),
+    })
+  }
+}
+
+function assetsRoute(db: Store, method: string, id: string | undefined, body: unknown) {
+  const found = () => assetsWithWallets(db).find((a) => a.id === id)
+  if (!id && method === 'GET') return assetsWithWallets(db)
+  if (!id && method === 'POST') {
+    const { accountId, note, ...fields } = parse(assetInputSchema, body)
+    if (accountId) checkDebtWallet(db, accountId)
+    const asset: StoredAsset = {
+      ...fields,
+      note: note || null,
+      release: null,
+      id: uuid(),
+      createdAt: now(),
+    }
+    db.assets.push(asset)
+    if (accountId && fields.purchasePrice && fields.purchaseDate) {
+      syncAssetMove(db, asset.id, 'asset_buy', {
+        accountId,
+        amount: fields.purchasePrice,
+        date: fields.purchaseDate,
+      })
+    }
+    return assetsWithWallets(db).find((a) => a.id === asset.id)
+  }
+  const asset = find(db.assets, id)
+  const current = found()
+  if (method === 'PATCH') {
+    const { accountId, note, release, ...fields } = parse(assetUpdateSchema, body)
+    const purchase = {
+      accountId: accountId === undefined ? (current?.accountId ?? null) : accountId,
+      purchasePrice:
+        fields.purchasePrice === undefined ? asset.purchasePrice : fields.purchasePrice,
+      purchaseDate: fields.purchaseDate === undefined ? asset.purchaseDate : fields.purchaseDate,
+    }
+    if (!isPurchaseComplete(purchase)) throw new ApiError(400, 'asset_purchase_missing')
+    if (accountId && accountId !== current?.accountId) checkDebtWallet(db, accountId)
+    if (release?.accountId && release.accountId !== current?.release?.accountId) {
+      checkDebtWallet(db, release.accountId)
+    }
+    Object.assign(
+      asset,
+      fields,
+      note === undefined ? {} : { note: note || null },
+      release === undefined
+        ? {}
+        : { release: release && { date: release.date, price: release.price } },
+    )
+    if (
+      accountId !== undefined ||
+      fields.purchasePrice !== undefined ||
+      fields.purchaseDate !== undefined
+    ) {
+      const { accountId: wallet, purchasePrice, purchaseDate } = purchase
+      syncAssetMove(
+        db,
+        asset.id,
+        'asset_buy',
+        wallet && purchasePrice && purchaseDate
+          ? { accountId: wallet, amount: purchasePrice, date: purchaseDate }
+          : null,
+      )
+    }
+    if (release !== undefined) {
+      syncAssetMove(
+        db,
+        asset.id,
+        'asset_sell',
+        release?.accountId && release.price
+          ? { accountId: release.accountId, amount: release.price, date: release.date }
+          : null,
+      )
+    }
+    return found()
+  }
+  if (method === 'DELETE') {
+    db.transactions = db.transactions.filter((t) => t.assetId !== asset.id)
+    db.assets = db.assets.filter((a) => a.id !== asset.id)
+    return undefined
+  }
+  throw new ApiError(404, 'not_found')
 }
 
 // Savings goals
@@ -581,7 +720,8 @@ function seed(): Store {
   const createdAt = now()
   const accounts: StoredAccount[] = [
     { name: 'Tunai', type: 'cash' as const, initialBalance: 450_000 },
-    { name: 'BCA', type: 'bank' as const, initialBalance: 6_200_000 },
+    // 6,2 juta to start with, plus the phone bought from it before then, minus the old one sold.
+    { name: 'BCA', type: 'bank' as const, initialBalance: 16_000_000 },
     { name: 'GoPay', type: 'ewallet' as const, initialBalance: 120_000 },
   ].map((a) => ({ ...a, id: uuid(), archived: false, createdAt }))
   const categories: StoredCategory[] = DEFAULT_CATEGORIES.map((c, index) => ({
@@ -658,6 +798,7 @@ function seed(): Store {
     accountId: account(from),
     goalId: null,
     debtId: null,
+    assetId: null,
     date: shiftDate(today, -daysAgo),
     note,
     // Later in the list = earlier in the day, so same-day entries keep a stable order.
@@ -730,6 +871,7 @@ function seed(): Store {
       categoryId: null,
       goalId: goalId(goal),
       debtId: null,
+      assetId: null,
       date: shiftDate(today, -daysAgo),
       note,
       createdAt: daysAgoIso(daysAgo),
@@ -825,6 +967,7 @@ function seed(): Store {
         categoryId: null,
         goalId: null,
         debtId: debt.id,
+        assetId: null,
         date: shiftDate(today, -ago),
         note: null,
         createdAt: daysAgoIso(ago),
@@ -837,5 +980,88 @@ function seed(): Store {
     }
   }
 
-  return { accounts, categories, goals, debts, transactions }
+  // Assets: a phone bought from a wallet, a laptop owned from before, the headphones bought with
+  // paylater (see the debt above), and an old phone already sold.
+  type AssetExample = Omit<StoredAsset, 'id' | 'createdAt' | 'note' | 'release'> & {
+    boughtAgo: number | null
+    wallet: string | null
+    sold?: [daysAgo: number, price: number, wallet: string]
+  }
+  const assetExamples: AssetExample[] = [
+    {
+      name: 'iPhone 13',
+      icon: 'smartphone',
+      color: 'sky',
+      value: 6_500_000,
+      purchasePrice: 11_000_000,
+      purchaseDate: null,
+      boughtAgo: 400,
+      wallet: 'BCA',
+    },
+    {
+      name: 'Laptop kerja',
+      icon: 'laptop',
+      color: 'violet',
+      value: 9_000_000,
+      purchasePrice: 16_500_000,
+      purchaseDate: null,
+      boughtAgo: 700,
+      wallet: null,
+    },
+    {
+      name: 'Headphone',
+      icon: 'headphones',
+      color: 'pink',
+      value: 750_000,
+      purchasePrice: 900_000,
+      purchaseDate: null,
+      boughtAgo: 15,
+      wallet: null,
+    },
+    {
+      name: 'HP lama',
+      icon: 'smartphone',
+      color: 'slate',
+      value: 1_200_000,
+      purchasePrice: null,
+      purchaseDate: null,
+      boughtAgo: null,
+      wallet: null,
+      sold: [380, 1_200_000, 'BCA'],
+    },
+  ]
+  const assets: StoredAsset[] = []
+  for (const { boughtAgo, wallet, sold, ...example } of assetExamples) {
+    const purchaseDate = boughtAgo === null ? null : shiftDate(today, -boughtAgo)
+    const asset: StoredAsset = {
+      ...example,
+      purchaseDate,
+      note: null,
+      release: sold ? { date: shiftDate(today, -sold[0]), price: sold[1] } : null,
+      id: uuid(),
+      createdAt: daysAgoIso(boughtAgo ?? 800),
+    }
+    assets.push(asset)
+    const move = (type: AssetType, amount: number, from: string, ago: number) =>
+      transactions.push({
+        id: uuid(),
+        type,
+        amount,
+        accountId: account(from),
+        toAccountId: null,
+        categoryId: null,
+        goalId: null,
+        debtId: null,
+        assetId: asset.id,
+        date: shiftDate(today, -ago),
+        note: null,
+        createdAt: daysAgoIso(ago),
+      })
+    if (wallet && asset.purchasePrice && boughtAgo !== null) {
+      move('asset_buy', asset.purchasePrice, wallet, boughtAgo)
+    }
+    if (sold) move('asset_sell', sold[1], sold[2], sold[0])
+  }
+
+  return { accounts, categories, goals, debts, assets, transactions }
 }

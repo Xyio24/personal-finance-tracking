@@ -54,3 +54,17 @@ export async function isAccountUsed(userId: string, id: string): Promise<boolean
     .limit(1)
   return used !== undefined
 }
+
+/**
+ * A wallet a debt or asset may newly use: the user's own and still active. One it already uses
+ * may stay even if archived since, so callers only check a wallet that changes.
+ */
+export async function checkNewWallet(userId: string, accountId: string) {
+  const [account] = await db
+    .select({ archivedAt: accounts.archivedAt })
+    .from(accounts)
+    .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)))
+  if (!account) return 'invalid_account' as const
+  if (account.archivedAt) return 'archived_account' as const
+  return null
+}

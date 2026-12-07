@@ -7,6 +7,7 @@ import { env } from './env'
 import { rateLimit } from './middleware/rate-limit'
 import { requestLogger } from './middleware/request-logger'
 import { accountRoutes } from './routes/accounts'
+import { assetRoutes } from './routes/assets'
 import { authRoutes } from './routes/auth'
 import { categoryRoutes } from './routes/categories'
 import { debtRoutes } from './routes/debts'
@@ -52,6 +53,7 @@ export function createApp() {
   app.route('/api/reports', reportRoutes)
   app.route('/api/savings', savingsRoutes)
   app.route('/api/debts', debtRoutes)
+  app.route('/api/assets', assetRoutes)
   app.route('/api/export', exportRoutes)
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
 

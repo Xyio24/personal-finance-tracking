@@ -30,6 +30,9 @@ const messages: Record<string, string> = {
   savings_below_withdrawn:
     'Jumlah ini terlalu kecil: sebagian tabungan sudah diculik, jadi isinya akan minus.',
   managed_by_debt: 'Catatan ini diatur dari halaman hutang/piutangnya.',
+  managed_by_asset: 'Catatan ini diatur dari halaman asetnya.',
+  asset_purchase_missing:
+    'Isi harga dan tanggal beli supaya pembeliannya bisa dicatat dari dompet.',
   savings_already_used:
     'Sebagian uang dari catatan ini sudah diculik. Hapus dulu catatan culiknya, baru yang ini.',
   no_difference: 'Saldonya sudah sama, tidak ada yang perlu disesuaikan.',

@@ -7,27 +7,17 @@ import {
 import { and, eq, inArray } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { db } from '../db/client'
-import { accounts, debts, transactions } from '../db/schema'
+import { debts, transactions } from '../db/schema'
 import { isStillReferenced } from '../lib/db-errors'
 import { apiError, idParam, validate } from '../lib/validate'
 import { type AuthEnv, requireAuth } from '../middleware/auth'
+import { checkNewWallet as checkWallet } from '../services/accounts'
 import { findDebt, listDebts, OPENING_TYPES } from '../services/debts'
 
 /**
  * Hutang (payable) and piutang (receivable). A debt and the transaction that moved its money
  * (if any) are always written together; payments go through /api/transactions.
  */
-
-/** A wallet a debt may newly use: the user's own and still active. */
-async function checkWallet(userId: string, accountId: string) {
-  const [account] = await db
-    .select({ archivedAt: accounts.archivedAt })
-    .from(accounts)
-    .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)))
-  if (!account) return 'invalid_account' as const
-  if (account.archivedAt) return 'archived_account' as const
-  return null
-}
 
 export const debtRoutes = new Hono<AuthEnv>()
 

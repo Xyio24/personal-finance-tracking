@@ -14,6 +14,8 @@ export const TRANSACTION_TYPES = [
   'debt_collect',
   'adjustment_in',
   'adjustment_out',
+  'asset_buy',
+  'asset_sell',
 ] as const
 export type TransactionType = (typeof TRANSACTION_TYPES)[number]
 
@@ -49,6 +51,16 @@ export type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number]
 export const isAdjustmentType = (type: TransactionType): type is AdjustmentType =>
   type === 'adjustment_in' || type === 'adjustment_out'
 
+/**
+ * Money turned into an asset (asset_buy, out of a wallet) or back into money (asset_sell, into a
+ * wallet). Neither income nor expense: what you own stays the same, only its form changes. Both
+ * are written together with their asset (/api/assets) and only change through it.
+ */
+export const ASSET_TYPES = ['asset_buy', 'asset_sell'] as const
+export type AssetType = (typeof ASSET_TYPES)[number]
+export const isAssetType = (type: TransactionType): type is AssetType =>
+  type === 'asset_buy' || type === 'asset_sell'
+
 /** Types that put money into the wallet in `accountId` (all others take money out of it). */
 export const WALLET_INFLOW_TYPES = [
   'income',
@@ -56,6 +68,7 @@ export const WALLET_INFLOW_TYPES = [
   'debt_borrow',
   'debt_collect',
   'adjustment_in',
+  'asset_sell',
 ] as const satisfies readonly TransactionType[]
 
 const common = {
@@ -105,7 +118,7 @@ export const SEARCH_LIMIT = 100
 export const transactionListQuerySchema = z
   .object({
     month: z.string().regex(monthKeyPattern).optional(),
-    /** Matches the note, category, savings goal or debt person, case-insensitive. */
+    /** Matches the note, category, savings goal, debt person or asset, case-insensitive. */
     q: z.string().trim().min(1).max(100).optional(),
     type: z.enum(TRANSACTION_TYPES).optional(),
     categoryId: z.uuid().optional(),
@@ -165,6 +178,8 @@ export type Transaction = {
   goalId: string | null
   /** Debt openings and payments only. */
   debtId: string | null
+  /** Asset purchases and sales only. */
+  assetId: string | null
   /** Local calendar date, "YYYY-MM-DD". */
   date: string
   note: string | null

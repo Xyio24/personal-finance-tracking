@@ -40,6 +40,8 @@ export type ApiErrorCode =
   | 'debt_overpaid'
   | 'debt_below_paid'
   | 'managed_by_debt'
+  | 'managed_by_asset'
+  | 'asset_purchase_missing'
   | 'no_difference'
   | 'adjustment_too_large'
 
